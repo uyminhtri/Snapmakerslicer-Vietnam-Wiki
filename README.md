@@ -19,9 +19,19 @@ Phiên bản **Snapmakerslicer-Vietnam** biên dịch trực tiếp từ mã ngu
 5. **Tab `Lời khuyên AI`**
    - Quét lưới trực tiếp từ `Plater::model()` (kích thước, tam giác, `badEdges`, overhang `>45°/>60°`, điểm sẵn sàng `/100`), áp dụng cài đặt gợi ý 1 chạm và hỏi đáp tiếng Việt Offline.
 
+## Chạy trên trình duyệt Web (Docker + KasmVNC)
+Repository tích hợp sẵn workflow GitHub Actions [build-docker-web.yml](.github/workflows/build-docker-web.yml) tự động biên dịch bản **C++ Linux gốc** của Snapmakerslicer-Vietnam, đóng gói vào Docker image **KasmVNC** và đẩy lên GHCR tại:
+```
+ghcr.io/uyminhtri/snapmakerslicer-vietnam:latest
+```
+Chạy trực tiếp trên máy có Docker:
+```bash
+docker compose up -d
+```
+Sau đó mở trình duyệt tại `http://localhost:3000` (hoặc `https://localhost:3001`) để dùng **đúng giao diện C++ Snapmakerslicer-Vietnam gốc** ngay trên web.
+
 ## Tải bản cài đặt Windows x64
 Vào mục **Releases** của repository này để tải `Snapmakerslicer-Vietnam-v2.4.3-Windows-x64.zip`, giải nén và chạy `snapmaker-orca.exe` với tham số:
 ```bat
 snapmaker-orca.exe --datadir "%APPDATA%\Snapmakerslicer-Vietnam"
 ```
-*(Lưu ý: ứng dụng C++ Windows không thể chạy trực tiếp trên trình duyệt web / GitHub Pages.)*

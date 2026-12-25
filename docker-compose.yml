@@ -1,0 +1,19 @@
+services:
+  snapmakerslicer-vietnam:
+    image: ghcr.io/uyminhtri/snapmakerslicer-vietnam:latest
+    container_name: snapmakerslicer-vietnam
+    shm_size: "2gb"
+    environment:
+      - PUID=1000
+      - PGID=1000
+      - TZ=Asia/Ho_Chi_Minh
+      - TITLE=Snapmakerslicer-Vietnam
+    volumes:
+      - ./config:/config
+    ports:
+      - "3000:3000"
+      - "3001:3001"
+    # Optional GPU acceleration on Linux hosts:
+    # devices:
+    #   - /dev/dri:/dev/dri
+    restart: unless-stopped

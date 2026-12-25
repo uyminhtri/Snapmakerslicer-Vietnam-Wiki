@@ -1,0 +1,114 @@
+name: Build & Publish Web Docker (KasmVNC)
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  build-docker-web:
+    name: Build Linux AppImage & KasmVNC Docker
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+
+    steps:
+      - name: Free disk space
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
+          docker system prune -af || true
+          df -h
+
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          lfs: true
+          submodules: recursive
+
+      - name: Install CMake 3.28
+        uses: lukka/get-cmake@latest
+        with:
+          cmakeVersion: "~3.28.0"
+
+      - name: Install Ubuntu 24.04 build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            autoconf build-essential cmake curl desktop-file-utils \
+            eglexternalplatform-dev extra-cmake-modules file git \
+            libcairo2-dev libcurl4-openssl-dev libdbus-1-dev libfuse2t64 \
+            libgl1-mesa-dev libglew-dev libglu1-mesa-dev \
+            libgstreamer-plugins-base1.0-dev libgstreamer-plugins-good1.0-dev \
+            libgstreamer1.0-dev libgstreamerd-3-dev libgtk-3-dev \
+            libmspack-dev libsecret-1-dev libsoup2.4-dev libssl-dev \
+            libudev-dev libunwind-dev libwayland-dev libwebkit2gtk-4.1-dev \
+            libxkbcommon-dev locales locales-all m4 ninja-build patchelf \
+            pkgconf sudo texinfo wayland-protocols wget
+
+      - name: Cache C++ dependencies
+        id: cache-deps
+        uses: actions/cache@v4
+        with:
+          path: deps/build/destdir
+          key: snapvn-deps-ubuntu2404-${{ hashFiles('deps/**') }}
+
+      - name: Build C++ dependencies (on cache miss)
+        if: steps.cache-deps.outputs.cache-hit != 'true'
+        run: |
+          mkdir -p deps/build/destdir
+          sudo ./build_linux.sh -ur
+          sudo chown -R "$USER" ./
+          ./build_linux.sh -dr
+
+      - name: Build Snapmakerslicer-Vietnam Linux AppImage
+        run: |
+          sudo ./build_linux.sh -ur
+          sudo chown -R "$USER" ./
+          ./build_linux.sh -isr
+
+      - name: Upload Linux AppImage artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Snapmakerslicer-Vietnam-Linux-x86_64-AppImage
+          path: ./build/*.AppImage
+          if-no-files-found: warn
+
+      - name: Extract AppImage into docker/appdir
+        run: |
+          APPIMG="$(find ./build -maxdepth 1 -type f -name '*.AppImage' | head -n 1)"
+          if [ -z "$APPIMG" ]; then
+            echo "Error: No AppImage found in ./build" >&2
+            ls -la ./build
+            exit 1
+          fi
+          chmod +x "$APPIMG"
+          rm -rf docker/appdir squashfs-root
+          "$APPIMG" --appimage-extract
+          mv squashfs-root docker/appdir
+          rm -rf build deps/build
+          ls -la docker/appdir
+
+      - name: Compute lowercase image name
+        id: image
+        run: |
+          OWNER="$(echo '${{ github.repository_owner }}' | tr '[:upper:]' '[:lower:]')"
+          echo "name=ghcr.io/${OWNER}/snapmakerslicer-vietnam:latest" >> "$GITHUB_OUTPUT"
+
+      - name: Log in to GitHub Container Registry
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Build and push KasmVNC Docker image
+        uses: docker/build-push-action@v6
+        with:
+          context: ./docker
+          file: ./docker/Dockerfile
+          push: true
+          tags: ${{ steps.image.outputs.name }}

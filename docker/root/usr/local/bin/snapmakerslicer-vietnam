@@ -1,0 +1,23 @@
+#!/usr/bin/env bash
+set -e
+
+export SNAPVN_DATADIR="/config/Snapmakerslicer-Vietnam"
+mkdir -p "$SNAPVN_DATADIR"
+
+if [ ! -e /dev/dri ]; then
+    export LIBGL_ALWAYS_SOFTWARE=1
+fi
+
+APP_ROOT="/opt/snapmakerslicer-vietnam"
+
+if [ -x "$APP_ROOT/AppRun" ]; then
+    exec "$APP_ROOT/AppRun" --datadir "$SNAPVN_DATADIR" "$@"
+fi
+
+BIN_PATH="$(find "$APP_ROOT/usr/bin" -maxdepth 1 -type f -executable \( -name 'snapmaker*' -o -name 'Snapmaker*' -o -name 'orca*' \) 2>/dev/null | head -n 1)"
+if [ -n "$BIN_PATH" ]; then
+    exec "$BIN_PATH" --datadir "$SNAPVN_DATADIR" "$@"
+fi
+
+echo "Error: Snapmakerslicer-Vietnam executable not found in $APP_ROOT" >&2
+exit 1

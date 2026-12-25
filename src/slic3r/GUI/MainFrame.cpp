@@ -1336,7 +1336,11 @@ void MainFrame::init_tabpanel() {
                 const std::string temp_u1  = (boost::filesystem::temp_directory_path() / ("snapvn_U1_" + ts + ".3mf")).string();
 
                 std::thread([this, dl_url, temp_raw, temp_u1]() {
+#ifdef _WIN32
                     const std::string cmd = "curl.exe -L -s -o \"" + temp_raw + "\" \"" + dl_url + "\"";
+#else
+                    const std::string cmd = "curl -L -s -o \"" + temp_raw + "\" \"" + dl_url + "\"";
+#endif
                     const int rc = std::system(cmd.c_str());
                     if (rc == 0 && boost::filesystem::exists(temp_raw) && boost::filesystem::file_size(temp_raw) > 128) {
                         Slic3r::SnapVN::B2OReport report;
