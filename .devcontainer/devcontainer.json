@@ -21,5 +21,6 @@
   "otherPortsAttributes": {
     "onAutoForward": "ignore"
   },
+  "postAttachCommand": "bash -c 'for i in $(seq 1 30); do curl -sfI http://127.0.0.1:3000 >/dev/null 2>&1 && break; sleep 1; done; echo \"\"; echo \"================================================================\"; echo \"  Snapmakerslicer-Vietnam (C++ Web) DA SAN SANG!\"; if [ -n \"$CODESPACE_NAME\" ]; then echo \"  Mo link nay: https://${CODESPACE_NAME}-3000.${GITHUB_CODESPACES_PORT_FORWARDING_DOMAIN}\"; else echo \"  Mo link nay: http://localhost:3000\"; fi; echo \"================================================================\"; echo \"\"'",
   "shutdownAction": "stopCompose"
 }

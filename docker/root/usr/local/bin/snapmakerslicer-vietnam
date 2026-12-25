@@ -1,23 +1,37 @@
 #!/usr/bin/env bash
-set -e
+set -euo pipefail
 
 export SNAPVN_DATADIR="/config/Snapmakerslicer-Vietnam"
 mkdir -p "$SNAPVN_DATADIR"
 
+export GDK_BACKEND=x11
+export WEBKIT_DISABLE_DMABUF_RENDERER=1
+export WEBKIT_DISABLE_COMPOSITING_MODE=1
+export SSL_CERT_FILE=/etc/ssl/certs/ca-certificates.crt
+export LANG=en_US.UTF-8
+export LC_ALL=en_US.UTF-8
+
 if [ ! -e /dev/dri ]; then
     export LIBGL_ALWAYS_SOFTWARE=1
+    export GALLIUM_DRIVER=llvmpipe
+    export MESA_GL_VERSION_OVERRIDE=4.5
+    export MESA_GLSL_VERSION_OVERRIDE=450
 fi
 
 APP_ROOT="/opt/snapmakerslicer-vietnam"
+LOG_FILE="/config/snapmakerslicer.log"
+
+echo "[$(date -Is)] Launching Snapmakerslicer-Vietnam from $APP_ROOT" >> "$LOG_FILE"
 
 if [ -x "$APP_ROOT/AppRun" ]; then
-    exec "$APP_ROOT/AppRun" --datadir "$SNAPVN_DATADIR" "$@"
+    exec "$APP_ROOT/AppRun" --datadir "$SNAPVN_DATADIR" "$@" >> "$LOG_FILE" 2>&1
 fi
 
-BIN_PATH="$(find "$APP_ROOT/usr/bin" -maxdepth 1 -type f -executable \( -name 'snapmaker*' -o -name 'Snapmaker*' -o -name 'orca*' \) 2>/dev/null | head -n 1)"
+BIN_PATH="$(find "$APP_ROOT" -maxdepth 3 -type f -executable \( -name 'snapmaker*' -o -name 'Snapmaker*' -o -name 'orca*' \) 2>/dev/null | head -n 1)"
 if [ -n "$BIN_PATH" ]; then
-    exec "$BIN_PATH" --datadir "$SNAPVN_DATADIR" "$@"
+    export LD_LIBRARY_PATH="$APP_ROOT/usr/lib:$APP_ROOT/lib:${LD_LIBRARY_PATH:-}"
+    exec "$BIN_PATH" --datadir "$SNAPVN_DATADIR" "$@" >> "$LOG_FILE" 2>&1
 fi
 
-echo "Error: Snapmakerslicer-Vietnam executable not found in $APP_ROOT" >&2
+echo "[$(date -Is)] ERROR: executable not found in $APP_ROOT" >> "$LOG_FILE"
 exit 1

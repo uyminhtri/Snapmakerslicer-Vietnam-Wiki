@@ -4,10 +4,13 @@ on:
   push:
     branches:
       - main
-    paths-ignore:
-      - 'README.md'
-      - '.devcontainer/**'
-      - 'docker-compose.yml'
+    paths:
+      - 'src/**'
+      - 'deps/**'
+      - 'resources/**'
+      - 'CMakeLists.txt'
+      - 'version.inc'
+      - 'build_linux.sh'
   workflow_dispatch:
 
 permissions:

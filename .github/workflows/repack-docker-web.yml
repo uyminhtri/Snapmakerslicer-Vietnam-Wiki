@@ -1,0 +1,118 @@
+name: Repack & Smoke-Test Web Docker (KasmVNC)
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - 'docker/**'
+      - '.github/workflows/repack-docker-web.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  repack-docker-web:
+    name: Repack & Smoke-Test KasmVNC Docker
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Compute lowercase image name
+        id: image
+        run: |
+          OWNER="$(echo '${{ github.repository_owner }}' | tr '[:upper:]' '[:lower:]')"
+          echo "name=ghcr.io/${OWNER}/snapmakerslicer-vietnam:latest" >> "$GITHUB_OUTPUT"
+
+      - name: Log in to GitHub Container Registry
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Extract /opt/snapmakerslicer-vietnam from existing GHCR image
+        run: |
+          IMG="${{ steps.image.outputs.name }}"
+          echo "Pulling $IMG ..."
+          docker pull "$IMG"
+          docker rm -f extract-src >/dev/null 2>&1 || true
+          docker create --name extract-src "$IMG"
+          rm -rf docker/appdir
+          docker cp extract-src:/opt/snapmakerslicer-vietnam docker/appdir
+          docker rm -f extract-src
+          ls -la docker/appdir
+          find docker/appdir -maxdepth 3 | head -n 40
+
+      - name: Build updated Docker image locally
+        run: |
+          docker build -t snapvn-test:latest ./docker
+
+      - name: Smoke-test libraries, permissions, HTTP 3000, and autostart
+        run: |
+          set -euo pipefail
+          echo "=== Inspecting binary & shared libraries ==="
+          docker run --rm --entrypoint bash snapvn-test:latest -c '
+            ls -la /opt/snapmakerslicer-vietnam
+            ls -la /defaults/autostart /usr/local/bin/snapmakerslicer-vietnam
+            BIN="$(find /opt/snapmakerslicer-vietnam -maxdepth 4 -type f -executable \( -iname "*snapmaker*" -o -iname "*orca*" \) ! -name "*.so*" | head -n 1 || true)"
+            echo "Detected binary: ${BIN:-NONE}"
+            if [ -n "$BIN" ]; then
+              export LD_LIBRARY_PATH="/opt/snapmakerslicer-vietnam/usr/lib:/opt/snapmakerslicer-vietnam/lib:${LD_LIBRARY_PATH:-}"
+              LDD_OUT="$(ldd "$BIN" 2>&1 || true)"
+              echo "$LDD_OUT" | grep -i "not found" && MISSING=1 || MISSING=0
+              if [ "$MISSING" -eq 1 ]; then
+                echo "ERROR: Missing shared libraries detected for $BIN!"
+                exit 1
+              fi
+              echo "All shared libraries resolved for $BIN."
+            fi
+          '
+
+          echo "=== Starting container & waiting for KasmVNC port 3000 ==="
+          docker rm -f smoke >/dev/null 2>&1 || true
+          docker run -d --name smoke --shm-size=2g -e PUID=1000 -e PGID=1000 -p 3000:3000 snapvn-test:latest
+
+          READY=0
+          for i in $(seq 1 40); do
+            if curl -sfI http://127.0.0.1:3000 >/dev/null 2>&1; then
+              echo "Port 3000 responded HTTP 200 after ${i}s"
+              curl -sI http://127.0.0.1:3000 | head -n 5
+              READY=1
+              break
+            fi
+            sleep 1
+          done
+
+          if [ "$READY" -ne 1 ]; then
+            echo "ERROR: Port 3000 did not become ready within 40s"
+            docker logs smoke || true
+            docker rm -f smoke || true
+            exit 1
+          fi
+
+          echo "=== Waiting 10s for Openbox autostart ==="
+          sleep 10
+          echo "=== Process list ==="
+          docker exec smoke ps aux
+          echo "=== /config/snapmakerslicer.log ==="
+          docker exec smoke sh -c 'cat /config/snapmakerslicer.log 2>/dev/null || echo "(no log yet)"'
+          echo "=== Checking Xvnc / openbox / app ==="
+          docker exec smoke sh -c 'ps aux | grep -Ei "Xvnc|openbox|snapmaker|orca" | grep -v grep'
+          if docker exec smoke sh -c 'grep -Eiq "error while loading shared libraries|permission denied|executable not found" /config/snapmakerslicer.log 2>/dev/null'; then
+            echo "ERROR: Fatal error found in /config/snapmakerslicer.log"
+            docker rm -f smoke || true
+            exit 1
+          fi
+          docker rm -f smoke
+
+      - name: Push verified KasmVNC Docker image to GHCR
+        run: |
+          IMG="${{ steps.image.outputs.name }}"
+          docker tag snapvn-test:latest "$IMG"
+          docker push "$IMG"
