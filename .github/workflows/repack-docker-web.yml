@@ -15,7 +15,7 @@ permissions:
 
 jobs:
   repack-docker-web:
-    name: Repack & Smoke-Test KasmVNC Docker
+    name: Repack & Smoke-Test Selkies Docker
     runs-on: ubuntu-24.04
     timeout-minutes: 30
 
@@ -53,33 +53,51 @@ jobs:
         run: |
           docker build -t snapvn-test:latest ./docker
 
-      - name: Smoke-test libraries, permissions, HTTP 3000, and autostart
+      - name: Smoke-test libraries, permissions, HTTP 3000, and live C++ process
         run: |
           set -euo pipefail
-          echo "=== Inspecting binary & shared libraries ==="
+          echo "=== Inspecting runtime libs, binary & shared libraries ==="
           docker run --rm --entrypoint bash snapvn-test:latest -c '
+            set -euo pipefail
+            ldconfig -p | grep -Fq "libOpenGL.so.0" || { echo "ERROR: libOpenGL.so.0 missing"; exit 1; }
+            ldconfig -p | grep -Fq "libwebkit2gtk-4.1.so.0" || { echo "ERROR: libwebkit2gtk-4.1.so.0 missing"; exit 1; }
+            ldconfig -p | grep -Fq "libjavascriptcoregtk-4.1.so.0" || { echo "ERROR: libjavascriptcoregtk-4.1.so.0 missing"; exit 1; }
+            echo "Host runtime libs OK: libOpenGL.so.0, libwebkit2gtk-4.1.so.0, libjavascriptcoregtk-4.1.so.0"
             ls -la /opt/snapmakerslicer-vietnam
-            ls -la /defaults/autostart /usr/local/bin/snapmakerslicer-vietnam
-            BIN="$(find /opt/snapmakerslicer-vietnam -maxdepth 4 -type f -executable \( -iname "*snapmaker*" -o -iname "*orca*" \) ! -name "*.so*" | head -n 1 || true)"
-            echo "Detected binary: ${BIN:-NONE}"
-            if [ -n "$BIN" ]; then
-              export LD_LIBRARY_PATH="/opt/snapmakerslicer-vietnam/usr/lib:/opt/snapmakerslicer-vietnam/lib:${LD_LIBRARY_PATH:-}"
-              LDD_OUT="$(ldd "$BIN" 2>&1 || true)"
-              echo "$LDD_OUT" | grep -i "not found" && MISSING=1 || MISSING=0
-              if [ "$MISSING" -eq 1 ]; then
-                echo "ERROR: Missing shared libraries detected for $BIN!"
-                exit 1
+            ls -la /defaults/autostart /defaults/autostart_wayland /usr/local/bin/snapmakerslicer-vietnam
+            export LD_LIBRARY_PATH="/opt/snapmakerslicer-vietnam/lib/orca-runtime:/opt/snapmakerslicer-vietnam/bin:/opt/snapmakerslicer-vietnam/usr/lib:/opt/snapmakerslicer-vietnam/lib:${LD_LIBRARY_PATH:-}"
+            if [ -d /opt/snapmakerslicer-vietnam/bin ]; then
+              for BIN in /opt/snapmakerslicer-vietnam/bin/*; do
+                [ -f "$BIN" ] && [ -x "$BIN" ] || continue
+                echo "Checking ldd for $BIN"
+                LDD_OUT="$(ldd "$BIN" 2>&1 || true)"
+                if echo "$LDD_OUT" | grep -iq "not found"; then
+                  echo "$LDD_OUT" | grep -i "not found"
+                  echo "ERROR: Missing shared libraries detected for $BIN!"
+                  exit 1
+                fi
+              done
+            else
+              BIN="$(find /opt/snapmakerslicer-vietnam -maxdepth 4 -type f -executable \( -iname "*snapmaker*" -o -iname "*orca*" \) ! -name "*.so*" | head -n 1 || true)"
+              echo "Detected binary: ${BIN:-NONE}"
+              if [ -n "$BIN" ]; then
+                LDD_OUT="$(ldd "$BIN" 2>&1 || true)"
+                if echo "$LDD_OUT" | grep -iq "not found"; then
+                  echo "$LDD_OUT" | grep -i "not found"
+                  echo "ERROR: Missing shared libraries detected for $BIN!"
+                  exit 1
+                fi
               fi
-              echo "All shared libraries resolved for $BIN."
             fi
+            echo "All shared libraries resolved cleanly."
           '
 
-          echo "=== Starting container & waiting for KasmVNC port 3000 ==="
+          echo "=== Starting container & waiting for Selkies port 3000 ==="
           docker rm -f smoke >/dev/null 2>&1 || true
           docker run -d --name smoke --shm-size=2g -e PUID=1000 -e PGID=1000 -p 3000:3000 snapvn-test:latest
 
           READY=0
-          for i in $(seq 1 40); do
+          for i in $(seq 1 45); do
             if curl -sfI http://127.0.0.1:3000 >/dev/null 2>&1; then
               echo "Port 3000 responded HTTP 200 after ${i}s"
               curl -sI http://127.0.0.1:3000 | head -n 5
@@ -90,28 +108,33 @@ jobs:
           done
 
           if [ "$READY" -ne 1 ]; then
-            echo "ERROR: Port 3000 did not become ready within 40s"
+            echo "ERROR: Port 3000 did not become ready within 45s"
             docker logs smoke || true
             docker rm -f smoke || true
             exit 1
           fi
 
-          echo "=== Waiting 10s for Openbox autostart ==="
-          sleep 10
+          echo "=== Waiting 15s for Openbox autostart & C++ GUI ==="
+          sleep 15
           echo "=== Process list ==="
           docker exec smoke ps aux
           echo "=== /config/snapmakerslicer.log ==="
           docker exec smoke sh -c 'cat /config/snapmakerslicer.log 2>/dev/null || echo "(no log yet)"'
-          echo "=== Checking Xvnc / openbox / app ==="
-          docker exec smoke sh -c 'ps aux | grep -Ei "Xvnc|openbox|snapmaker|orca" | grep -v grep'
-          if docker exec smoke sh -c 'grep -Eiq "error while loading shared libraries|permission denied|executable not found" /config/snapmakerslicer.log 2>/dev/null'; then
-            echo "ERROR: Fatal error found in /config/snapmakerslicer.log"
+          echo "=== X11 window tree (best-effort) ==="
+          docker exec smoke sh -c 'DISPLAY=:1 xwininfo -root -tree 2>/dev/null || DISPLAY=:0 xwininfo -root -tree 2>/dev/null || true'
+          echo "=== Asserting live C++ binary process ==="
+          if ! docker exec smoke pgrep -af "/opt/snapmakerslicer-vietnam/bin/"; then
+            echo "ERROR: Native C++ binary under /opt/snapmakerslicer-vietnam/bin/ is NOT running!"
+            echo "=== Docker logs ==="
+            docker logs smoke || true
+            echo "=== /config/snapmakerslicer.log ==="
+            docker exec smoke sh -c 'cat /config/snapmakerslicer.log 2>/dev/null || echo "(no log)"'
             docker rm -f smoke || true
             exit 1
           fi
           docker rm -f smoke
 
-      - name: Push verified KasmVNC Docker image to GHCR
+      - name: Push verified Selkies Docker image to GHCR
         run: |
           IMG="${{ steps.image.outputs.name }}"
           docker tag snapvn-test:latest "$IMG"
