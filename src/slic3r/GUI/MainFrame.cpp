@@ -77,6 +77,8 @@
 #include <wx/numdlg.h>
 #include <wx/filedlg.h>
 #include <wx/webview.h>
+#include <wx/uri.h>
+#include <nlohmann/json.hpp>
 #include <thread>
 
 #ifdef _WIN32
@@ -1251,6 +1253,10 @@ void MainFrame::init_tabpanel() {
             }
         }
 
+        if (m_ai_advisor_view && panel == m_ai_advisor_view && m_plater && !m_plater->model().objects.empty()) {
+            CallAfter([this]() { snapvn_send_ai_chat_scan(); });
+        }
+
         if (panel)
             panel->SetFocus();
 
@@ -1356,7 +1362,7 @@ void MainFrame::init_tabpanel() {
                                     m_plater->get_notification_manager()->push_notification(
                                         NotificationType::CustomNotification,
                                         NotificationManager::NotificationLevel::PrintInfoNotificationLevel,
-                                        "Snapmakerslicer-Vietnam: Đã tự chuyển " + report.detected_source +
+                                        "Snapmaker Orca VN: Đã tự chuyển " + report.detected_source +
                                         " → " + report.target_printer_preset +
                                         " (giữ " + std::to_string(report.preserved_paint_tags) + " paint_color, xoá " +
                                         std::to_string(report.dropped_files) + " file cache cũ).");
@@ -1380,192 +1386,83 @@ void MainFrame::init_tabpanel() {
         attach_portal_interceptor(m_space_view, "Snapmaker Space");
         m_tabpanel->AddPage(m_space_view, wxString::FromUTF8("Snapmaker Space"), std::string("tab_auxiliary_active"), std::string("tab_auxiliary_active"), false);
 
-        m_ai_advisor_panel = new wxPanel(m_tabpanel, wxID_ANY, wxDefaultPosition, wxDefaultSize);
-        m_ai_advisor_panel->SetBackgroundColour(wxColour(0x13, 0x16, 0x1d));
-        auto* ai_sizer = new wxBoxSizer(wxVERTICAL);
-        auto* ai_title = new wxStaticText(m_ai_advisor_panel, wxID_ANY, wxString::FromUTF8("Snapmakerslicer-Vietnam — Lời khuyên AI & Công cụ Bảo toàn Màu"));
-        ai_title->SetForegroundColour(wxColour(0x00, 0xd2, 0xa0));
-        auto title_font = ai_title->GetFont();
-        title_font.SetPointSize(14);
-        title_font.SetWeight(wxFONTWEIGHT_BOLD);
-        ai_title->SetFont(title_font);
-        ai_sizer->Add(ai_title, 0, wxALL, 16);
-
-        auto* ai_btn_row = new wxBoxSizer(wxHORIZONTAL);
-        auto* btn_scan = new wxButton(m_ai_advisor_panel, wxID_ANY, wxString::FromUTF8("Quét lưới & Lời khuyên AI"));
-        auto* btn_apply = new wxButton(m_ai_advisor_panel, wxID_ANY, wxString::FromUTF8("Áp dụng cài đặt gợi ý"));
-        auto* btn_tower = new wxButton(m_ai_advisor_panel, wxID_ANY, wxString::FromUTF8("Chống gãy tháp (Cone+Rib)"));
-        auto* btn_b2o = new wxButton(m_ai_advisor_panel, wxID_ANY, wxString::FromUTF8("Convert Bambu/Creality .3mf → U1"));
-        auto* btn_hollow = new wxButton(m_ai_advisor_panel, wxID_ANY, wxString::FromUTF8("Hollow (Giữ màu 100%)"));
-        auto* btn_fix = new wxButton(m_ai_advisor_panel, wxID_ANY, wxString::FromUTF8("Fix Model (Giữ màu)"));
-        ai_btn_row->Add(btn_scan, 0, wxRIGHT, 6);
-        ai_btn_row->Add(btn_apply, 0, wxRIGHT, 6);
-        ai_btn_row->Add(btn_tower, 0, wxRIGHT, 6);
-        ai_btn_row->Add(btn_b2o, 0, wxRIGHT, 6);
-        ai_btn_row->Add(btn_hollow, 0, wxRIGHT, 6);
-        ai_btn_row->Add(btn_fix, 0, wxRIGHT, 6);
-        ai_sizer->Add(ai_btn_row, 0, wxLEFT | wxRIGHT | wxBOTTOM, 12);
-
-        auto* ai_report = new wxTextCtrl(m_ai_advisor_panel, wxID_ANY,
-            wxString::FromUTF8("Bấm \"Quét lưới & Lời khuyên AI\" để phân tích mô hình đang mở trên bàn in Snapmaker.\n"
-                               "Hỗ trợ:\n"
-                               "• Áp dụng cài đặt gợi ý (1 chạm): tự động cấu hình Layer, Wall, Infill, Tree Support, Brim.\n"
-                               "• Hollow (Giữ màu 100%): Bù tỉ lệ scale thực tế (World-Space mm), giữ nguyên paint_color vỏ ngoài.\n"
-                               "• Fix Model (Giữ màu): Tự động snapshot & khôi phục mmu_segmentation_facets sau khi vá lưới."),
-            wxDefaultPosition, wxDefaultSize, wxTE_MULTILINE | wxTE_READONLY);
-        ai_report->SetBackgroundColour(wxColour(0x0f, 0x11, 0x15));
-        ai_report->SetForegroundColour(wxColour(0xf1, 0xf5, 0xf9));
-        ai_sizer->Add(ai_report, 1, wxEXPAND | wxLEFT | wxRIGHT | wxBOTTOM, 12);
-
-        auto* ai_ask_row = new wxBoxSizer(wxHORIZONTAL);
-        auto* ai_input = new wxTextCtrl(m_ai_advisor_panel, wxID_ANY, "", wxDefaultPosition, wxDefaultSize, wxTE_PROCESS_ENTER);
-        ai_input->SetHint(wxString::FromUTF8("Hỏi AI (vd: Mẫu này in PETG cần support không? Hollow 2.5mm? Chia 4 màu U1?)"));
-        auto* btn_ask = new wxButton(m_ai_advisor_panel, wxID_ANY, wxString::FromUTF8("Hỏi AI"));
-        ai_ask_row->Add(ai_input, 1, wxEXPAND | wxRIGHT, 8);
-        ai_ask_row->Add(btn_ask, 0);
-        ai_sizer->Add(ai_ask_row, 0, wxEXPAND | wxLEFT | wxRIGHT | wxBOTTOM, 16);
-        m_ai_advisor_panel->SetSizer(ai_sizer);
-
-        btn_scan->Bind(wxEVT_BUTTON, [this, ai_report](wxCommandEvent&) {
-            if (!m_plater) return;
-            const auto summary = Slic3r::SnapVN::scan_model_summary(m_plater->model(), "Snapmaker U1");
-            ai_report->SetValue(wxString::FromUTF8(Slic3r::SnapVN::format_ai_mesh_report_vi(summary)));
-        });
-
-        auto apply_anti_break_tower = [this](const Slic3r::SnapVN::AiMeshScanSummary& summary) {
-            DynamicPrintConfig& cfg = wxGetApp().preset_bundle->prints.get_edited_preset().config;
-            if (auto* opt = cfg.option<ConfigOptionBool>("enable_prime_tower")) opt->value = true;
-            if (auto* opt = cfg.option<ConfigOptionBool>("prime_tower_enable_framework")) opt->value = true;
-            if (auto* opt = cfg.option<ConfigOptionBool>("wipe_tower_fillet_wall")) opt->value = true;
-            if (auto* opt = cfg.option<ConfigOptionBool>("prime_tower_brim_chamfer")) opt->value = true;
-            if (auto* opt = cfg.option<ConfigOptionFloat>("prime_tower_brim_chamfer_max_width")) opt->value = 8.0;
-            if (auto* opt = cfg.option<ConfigOptionFloat>("prime_tower_brim_width")) opt->value = summary.rec_tower_brim_width;
-            if (auto* opt = cfg.option<ConfigOptionFloat>("wipe_tower_cone_angle")) opt->value = summary.rec_tower_cone_angle;
-            if (auto* opt = cfg.option<ConfigOptionFloat>("wipe_tower_rib_width")) opt->value = summary.rec_tower_rib_width;
-            if (auto* opt = cfg.option<ConfigOptionFloat>("wipe_tower_extra_rib_length")) opt->value = summary.rec_tower_extra_rib_length;
-            if (auto* opt = cfg.option<ConfigOptionFloat>("wipe_tower_max_purge_speed")) opt->value = summary.rec_tower_max_speed;
-            if (auto* opt = cfg.option<ConfigOptionEnum<WipeTowerWallType>>("wipe_tower_wall_type"))
-                opt->value = (summary.rec_tower_wall_type == "cone") ? wtwCone : wtwRib;
-        };
-
-        btn_apply->Bind(wxEVT_BUTTON, [this, ai_report, apply_anti_break_tower](wxCommandEvent&) {
-            if (!m_plater || !wxGetApp().preset_bundle) return;
-            const auto summary = Slic3r::SnapVN::scan_model_summary(m_plater->model(), "Snapmaker U1");
-            DynamicPrintConfig& cfg = wxGetApp().preset_bundle->prints.get_edited_preset().config;
-            if (auto* opt = cfg.option<ConfigOptionFloat>("layer_height")) opt->value = summary.rec_layer_height;
-            if (auto* opt = cfg.option<ConfigOptionInt>("wall_loops")) opt->value = summary.rec_wall_loops;
-            if (auto* opt = cfg.option<ConfigOptionBool>("enable_support")) opt->value = summary.rec_enable_support;
-            if (auto* opt = cfg.option<ConfigOptionFloat>("brim_width")) opt->value = summary.rec_brim_width;
-            if (summary.has_paint) apply_anti_break_tower(summary);
-            update_ui_from_settings();
-            ai_report->AppendText(wxString::FromUTF8("\n\n[OK] Đã áp dụng cài đặt gợi ý" +
-                std::string(summary.has_paint ? " + chống gãy tháp đa sắc!" : "!")));
-        });
-
-        btn_tower->Bind(wxEVT_BUTTON, [this, ai_report, apply_anti_break_tower](wxCommandEvent&) {
-            if (!m_plater || !wxGetApp().preset_bundle) return;
-            const auto summary = Slic3r::SnapVN::scan_model_summary(m_plater->model(), "Snapmaker U1");
-            apply_anti_break_tower(summary);
-            update_ui_from_settings();
-            std::ostringstream oss;
-            oss << "[OK] ĐÃ ÁP DỤNG CHỐNG GÃY THÁP ĐA SẮC (Creality / Cone+Rib)!\n"
-                << "• Chiều cao mẫu: " << summary.dz << " mm\n"
-                << "• Wall type: " << (summary.rec_tower_wall_type == "cone" ? "Cone" : "Rib") << " + Internal Ribs + Fillet Wall\n"
-                << "• Brim tháp: " << summary.rec_tower_brim_width << " mm (Chamfer 8mm)\n"
-                << "• Góc Cone: " << summary.rec_tower_cone_angle << "° | Rib width: " << summary.rec_tower_rib_width << " mm\n"
-                << "• Tốc độ tối đa trên tháp: " << summary.rec_tower_max_speed << " mm/s";
-            ai_report->SetValue(wxString::FromUTF8(oss.str()));
-        });
-
-        auto handle_ai_ask = [this, ai_input, ai_report]() {
-            if (!m_plater) return;
-            const std::string q = into_u8(ai_input->GetValue());
-            if (q.empty()) return;
-            const auto summary = Slic3r::SnapVN::scan_model_summary(m_plater->model(), "Snapmaker U1");
-            const std::string ans = Slic3r::SnapVN::answer_vietnamese_ai_question(q, summary);
-            ai_report->SetValue(wxString::FromUTF8("Hỏi: " + q + "\n\n" + ans));
-            ai_input->Clear();
-        };
-        btn_ask->Bind(wxEVT_BUTTON, [handle_ai_ask](wxCommandEvent&) { handle_ai_ask(); });
-        ai_input->Bind(wxEVT_TEXT_ENTER, [handle_ai_ask](wxCommandEvent&) { handle_ai_ask(); });
-
-        btn_hollow->Bind(wxEVT_BUTTON, [this, ai_report](wxCommandEvent&) {
-            if (!m_plater) return;
-            long val_tenth = wxGetNumberFromUser(
-                wxString::FromUTF8("Nhập độ dày thành Hollow (x10 mm, ví dụ 25 = 2.5mm):"),
-                wxString::FromUTF8("Độ dày (0.1mm):"),
-                wxString::FromUTF8("Hollow (Giữ màu 100%)"),
-                25, 4, 100, this);
-            if (val_tenth < 0) return;
-            const double wall_mm = static_cast<double>(val_tenth) / 10.0;
-            Plater::TakeSnapshot snapshot(m_plater, "Hollow (Preserve Color)");
-            wxBusyCursor wait;
-            size_t hollowed_count = 0;
-            for (size_t oi = 0; oi < m_plater->model().objects.size(); ++oi) {
-                ModelObject* mo = m_plater->model().objects[oi];
-                const Vec3d scale = mo->instances.empty() ? Vec3d(1.0, 1.0, 1.0) : mo->instances.front()->get_scaling_factor();
-                bool changed = false;
-                for (ModelVolume* mv : mo->volumes) {
-                    if (mv->is_model_part() && Slic3r::SnapVN::hollow_volume_preserve_color(*mv, wall_mm, scale)) {
-                        hollowed_count++;
-                        changed = true;
-                    }
-                }
-                if (changed) {
-                    mo->ensure_on_bed();
-                    m_plater->changed_mesh(static_cast<int>(oi));
-                }
-            }
-            if (hollowed_count > 0) {
-                ai_report->SetValue(wxString::FromUTF8("Đã thực hiện Hollow (OpenVDB SDF) " + std::to_string(wall_mm) + "mm cho " +
-                    std::to_string(hollowed_count) + " phần tử — BẢO TOÀN 100% paint_color vỏ ngoài!"));
+        m_ai_advisor_view = new WebViewPanel(m_tabpanel);
+        if (m_ai_advisor_view->getWebView()) {
+            wxWebView* ai_wv = m_ai_advisor_view->getWebView();
+            const std::string ai_html_path = (boost::filesystem::path(resources_dir()) / "snapvn" / "ai_chat.html").string();
+            if (boost::filesystem::exists(ai_html_path)) {
+                wxString file_url = from_u8("file://" + ai_html_path);
+#ifdef _WIN32
+                file_url.Replace("\\", "/");
+                if (!file_url.StartsWith("file:///"))
+                    file_url.Replace("file://", "file:///");
+#endif
+                m_ai_advisor_view->load_url(file_url);
             } else {
-                ai_report->SetValue(wxString::FromUTF8("[Cảnh báo] Mẫu quá mỏng so với độ dày thành " + std::to_string(wall_mm) +
-                    "mm — hãy giảm độ dày Hollow xuống nhỏ hơn."));
-            }
-        });
-
-        btn_b2o->Bind(wxEVT_BUTTON, [this, ai_report](wxCommandEvent&) {
-            wxFileDialog dlg(this,
-                wxString::FromUTF8("Chọn file .3mf (Bambu Studio / Creality Print / Anycubic) để chuyển sang Snapmaker U1"),
-                "", "", "3MF files (*.3mf)|*.3mf", wxFD_OPEN | wxFD_FILE_MUST_EXIST);
-            if (dlg.ShowModal() != wxID_OK) return;
-            const std::string in_path = into_u8(dlg.GetPath());
-            boost::filesystem::path p(in_path);
-            const std::string out_path = (p.parent_path() / (p.stem().string() + "_U1.3mf")).string();
-
-            Slic3r::SnapVN::B2OReport report;
-            if (!Slic3r::SnapVN::convert_b2o_to_u1_3mf(in_path, out_path, report)) {
-                ai_report->SetValue(wxString::FromUTF8("[LỖI CONVERT B2O] " + report.error));
-                return;
+                ai_wv->SetPage(wxString::FromUTF8("<html><body><h3>Không tìm thấy resources/snapvn/ai_chat.html</h3></body></html>"), "");
             }
 
-            std::ostringstream oss;
-            oss << "=== CHUYỂN ĐỔI B2O / ANY2ORCA HOÀN TẤT ===\n"
-                << "• Nguồn phát hiện: " << report.detected_source << "\n"
-                << "• Preset máy in đích: " << report.target_printer_preset << "\n"
-                << "• Preset chất lượng: " << report.target_print_preset << " (layer giữ " << report.layer_height << "mm)\n"
-                << "• Căn giữa bàn in (270×270mm): dx=" << report.shift_dx << "mm, dy=" << report.shift_dy << "mm\n"
-                << "• Bảo toàn màu tô (paint_color): " << report.preserved_paint_tags << " tam giác (byte-for-byte)\n"
-                << "• Loại bỏ file cache/preset cũ: " << report.dropped_files << " file\n"
-                << "• Filament gốc: " << report.source_filaments << " | Đã bổ sung slot trống: +" << report.padded_filaments << "\n"
-                << "• Đã lưu & nạp vào bàn in: " << out_path;
-            ai_report->SetValue(wxString::FromUTF8(oss.str()));
+            ai_wv->Bind(wxEVT_WEBVIEW_NAVIGATING, [this](wxWebViewEvent& evt) {
+                const std::string raw = into_u8(evt.GetURL());
+                if (raw.rfind("snapvn://", 0) != 0)
+                    return;
+                evt.Veto();
 
-            if (m_plater) {
-                wxArrayString files;
-                files.Add(from_u8(out_path));
-                m_plater->load_files(files);
-                select_tab(TabPosition::tp3DEditor);
-            }
-        });
-
-        btn_fix->Bind(wxEVT_BUTTON, [this](wxCommandEvent&) {
-            if (wxGetApp().obj_list())
-                wxGetApp().obj_list()->fix_through_netfabb();
-        });
-
-        m_tabpanel->AddPage(m_ai_advisor_panel, wxString::FromUTF8("Lời khuyên AI"), std::string("tab_calibration_active"), std::string("tab_calibration_active"), false);
+                if (raw.rfind("snapvn://scan", 0) == 0) {
+                    CallAfter([this]() { snapvn_send_ai_chat_scan(); });
+                    return;
+                }
+                if (raw.rfind("snapvn://apply_recommended", 0) == 0) {
+                    CallAfter([this]() {
+                        snapvn_action_apply_ai_recommended();
+                        if (m_ai_advisor_view && m_ai_advisor_view->getWebView()) {
+                            nlohmann::json msg;
+                            msg["type"] = "applied";
+                            msg["text"] = "Đã áp dụng cài đặt gợi ý AI (Layer, Wall, Support, Brim) vào bản in!";
+                            m_ai_advisor_view->getWebView()->RunScript(wxString::FromUTF8("window.snapvnReceive(" + msg.dump() + ");"));
+                        }
+                    });
+                    return;
+                }
+                if (raw.rfind("snapvn://apply_tower", 0) == 0) {
+                    CallAfter([this]() {
+                        snapvn_action_anti_break_tower();
+                        if (m_ai_advisor_view && m_ai_advisor_view->getWebView()) {
+                            nlohmann::json msg;
+                            msg["type"] = "applied";
+                            msg["text"] = "Đã áp dụng chống gãy tháp đa sắc (Creality / Cone + Rib + Brim)!";
+                            m_ai_advisor_view->getWebView()->RunScript(wxString::FromUTF8("window.snapvnReceive(" + msg.dump() + ");"));
+                        }
+                    });
+                    return;
+                }
+                if (raw.rfind("snapvn://ask?q=", 0) == 0) {
+                    const std::string encoded = raw.substr(std::string("snapvn://ask?q=").size());
+                    const std::string question = into_u8(wxURI::Unescape(from_u8(encoded)));
+                    CallAfter([this, question]() {
+                        if (!m_plater || !m_ai_advisor_view || !m_ai_advisor_view->getWebView())
+                            return;
+                        const auto s = Slic3r::SnapVN::scan_model_summary(m_plater->model(), "Snapmaker U1");
+                        const std::string ans = Slic3r::SnapVN::answer_vietnamese_ai_question(question, s);
+                        nlohmann::json msg;
+                        msg["type"] = "answer";
+                        msg["text"] = ans;
+                        msg["showActions"] = true;
+                        msg["metrics"] = {
+                            {"score", static_cast<int>(s.score)},
+                            {"dx", s.dx}, {"dy", s.dy}, {"dz", s.dz},
+                            {"tris", s.total_tris},
+                            {"badEdges", s.bad_edges},
+                            {"overhang45", s.overhang45},
+                            {"hasPaint", s.has_paint}
+                        };
+                        m_ai_advisor_view->getWebView()->RunScript(wxString::FromUTF8("window.snapvnReceive(" + msg.dump() + ");"));
+                    });
+                    return;
+                }
+            });
+        }
+        m_tabpanel->AddPage(m_ai_advisor_view, wxString::FromUTF8("Trợ lý AI"), std::string("tab_calibration_active"), std::string("tab_calibration_active"), false);
     }
 
     if (m_plater) {
@@ -2828,30 +2725,10 @@ void MainFrame::init_menubar_as_editor()
             [this](){return can_open_project(); }, this);
 #endif
 
-        // Snapmakerslicer-Vietnam: Offline B2O / Any2Orca Converter directly in File menu
+        // Snapmaker Orca VN: Offline B2O / Any2Orca Converter directly in File menu
         append_menu_item(fileMenu, wxID_ANY, wxString::FromUTF8("Convert Bambu/Creality .3mf → U1 (Offline)..."),
             wxString::FromUTF8("Chuyển đổi file .3mf Bambu Studio / Creality Print / Anycubic sang Snapmaker U1 100% offline"),
-            [this](wxCommandEvent&) {
-                wxFileDialog dlg(this,
-                    wxString::FromUTF8("Chọn file .3mf (Bambu / Creality / Anycubic) để chuyển đổi Offline sang Snapmaker U1"),
-                    "", "", "3MF files (*.3mf)|*.3mf", wxFD_OPEN | wxFD_FILE_MUST_EXIST);
-                if (dlg.ShowModal() != wxID_OK) return;
-                const std::string in_path = into_u8(dlg.GetPath());
-                boost::filesystem::path p(in_path);
-                const std::string out_path = (p.parent_path() / (p.stem().string() + "_U1.3mf")).string();
-                Slic3r::SnapVN::B2OReport report;
-                if (!Slic3r::SnapVN::convert_b2o_to_u1_3mf(in_path, out_path, report)) {
-                    wxMessageBox(wxString::FromUTF8("Lỗi convert offline: " + report.error),
-                        wxString::FromUTF8("Snapmakerslicer-Vietnam (B2O Offline)"), wxOK | wxICON_ERROR, this);
-                    return;
-                }
-                if (m_plater) {
-                    wxArrayString files;
-                    files.Add(from_u8(out_path));
-                    m_plater->load_files(files);
-                    select_tab(TabPosition::tp3DEditor);
-                }
-            }, "", nullptr,
+            [this](wxCommandEvent&) { snapvn_action_convert_b2o_3mf(); }, "", nullptr,
             [this](){ return can_open_project(); }, this);
 
         // Recent Project
@@ -4463,6 +4340,231 @@ void MainFrame::update_ui_from_settings()
         m_plater->update_ui_from_settings();
     for (auto tab: wxGetApp().tabs_list)
         tab->update_ui_from_settings();
+}
+
+void MainFrame::snapvn_action_convert_b2o_3mf()
+{
+    wxFileDialog dlg(this,
+        wxString::FromUTF8("Chọn file .3mf (Bambu Studio / Creality Print / Anycubic) để chuyển đổi Offline sang Snapmaker U1"),
+        "", "", "3MF files (*.3mf)|*.3mf", wxFD_OPEN | wxFD_FILE_MUST_EXIST);
+    if (dlg.ShowModal() != wxID_OK)
+        return;
+
+    const std::string in_path = into_u8(dlg.GetPath());
+    boost::filesystem::path p(in_path);
+    const std::string out_path = (p.parent_path() / (p.stem().string() + "_U1.3mf")).string();
+
+    Slic3r::SnapVN::B2OReport report;
+    if (!Slic3r::SnapVN::convert_b2o_to_u1_3mf(in_path, out_path, report)) {
+        wxMessageBox(wxString::FromUTF8("Lỗi convert offline: " + report.error),
+            wxString::FromUTF8("Snapmaker Orca VN — B2O Offline"), wxOK | wxICON_ERROR, this);
+        return;
+    }
+
+    if (m_plater) {
+        wxArrayString files;
+        files.Add(from_u8(out_path));
+        m_plater->load_files(files);
+        select_tab(TabPosition::tp3DEditor);
+        if (m_plater->get_notification_manager()) {
+            m_plater->get_notification_manager()->push_notification(
+                NotificationType::CustomNotification,
+                NotificationManager::NotificationLevel::PrintInfoNotificationLevel,
+                "Snapmaker Orca VN: Đã chuyển " + report.detected_source + " → " +
+                report.target_printer_preset + " (giữ " + std::to_string(report.preserved_paint_tags) +
+                " paint_color, xoá " + std::to_string(report.dropped_files) + " file cache cũ).");
+        }
+    }
+}
+
+void MainFrame::snapvn_action_hollow_preserve_color(bool selected_only)
+{
+    if (!m_plater || m_plater->model().objects.empty())
+        return;
+
+    long val_tenth = wxGetNumberFromUser(
+        wxString::FromUTF8("Nhập độ dày thành Hollow (x10 mm, ví dụ 25 = 2.5mm):"),
+        wxString::FromUTF8("Độ dày (0.1mm):"),
+        wxString::FromUTF8("Hollow rỗng (Giữ màu 100%)"),
+        25, 4, 100, this);
+    if (val_tenth < 0)
+        return;
+
+    const double wall_mm = static_cast<double>(val_tenth) / 10.0;
+    Plater::TakeSnapshot snapshot(m_plater, "Hollow (Preserve Color)");
+    wxBusyCursor wait;
+
+    std::vector<int> obj_idxs, vol_idxs;
+    if (selected_only && wxGetApp().obj_list()) {
+        wxGetApp().obj_list()->get_selection_indexes(obj_idxs, vol_idxs);
+    }
+    if (obj_idxs.empty()) {
+        for (size_t oi = 0; oi < m_plater->model().objects.size(); ++oi)
+            obj_idxs.push_back(static_cast<int>(oi));
+    }
+
+    size_t hollowed_count = 0;
+    for (int obj_idx : obj_idxs) {
+        if (obj_idx < 0 || obj_idx >= static_cast<int>(m_plater->model().objects.size()))
+            continue;
+        ModelObject* mo = m_plater->model().objects[obj_idx];
+        const Vec3d scale = mo->instances.empty() ? Vec3d(1.0, 1.0, 1.0) : mo->instances.front()->get_scaling_factor();
+        bool changed = false;
+        if (selected_only && !vol_idxs.empty()) {
+            for (int vi : vol_idxs) {
+                if (vi >= 0 && vi < static_cast<int>(mo->volumes.size()) &&
+                    Slic3r::SnapVN::hollow_volume_preserve_color(*mo->volumes[vi], wall_mm, scale)) {
+                    hollowed_count++;
+                    changed = true;
+                }
+            }
+        } else {
+            for (ModelVolume* mv : mo->volumes) {
+                if (mv->is_model_part() && Slic3r::SnapVN::hollow_volume_preserve_color(*mv, wall_mm, scale)) {
+                    hollowed_count++;
+                    changed = true;
+                }
+            }
+        }
+        if (changed) {
+            mo->ensure_on_bed();
+            m_plater->changed_mesh(obj_idx);
+        }
+    }
+
+    if (hollowed_count > 0) {
+        if (m_plater->get_notification_manager()) {
+            m_plater->get_notification_manager()->push_notification(
+                NotificationType::CustomNotification,
+                NotificationManager::NotificationLevel::PrintInfoNotificationLevel,
+                "Snapmaker Orca VN: Đã Hollow (OpenVDB) " + std::to_string(wall_mm) + "mm cho " +
+                std::to_string(hollowed_count) + " phần tử — giữ nguyên 100% paint_color vỏ ngoài!");
+        }
+    } else {
+        wxMessageBox(
+            wxString::FromUTF8("Mẫu quá mỏng so với độ dày thành Hollow đã chọn — hãy giảm độ dày xuống nhỏ hơn."),
+            wxString::FromUTF8("Hollow rỗng (Giữ màu 100%)"), wxOK | wxICON_WARNING, this);
+    }
+}
+
+void MainFrame::snapvn_action_anti_break_tower()
+{
+    if (!m_plater || !wxGetApp().preset_bundle)
+        return;
+
+    const auto summary = Slic3r::SnapVN::scan_model_summary(m_plater->model(), "Snapmaker U1");
+    DynamicPrintConfig& cfg = wxGetApp().preset_bundle->prints.get_edited_preset().config;
+    if (auto* opt = cfg.option<ConfigOptionBool>("enable_prime_tower")) opt->value = true;
+    if (auto* opt = cfg.option<ConfigOptionBool>("prime_tower_enable_framework")) opt->value = true;
+    if (auto* opt = cfg.option<ConfigOptionBool>("wipe_tower_fillet_wall")) opt->value = true;
+    if (auto* opt = cfg.option<ConfigOptionBool>("prime_tower_brim_chamfer")) opt->value = true;
+    if (auto* opt = cfg.option<ConfigOptionFloat>("prime_tower_brim_chamfer_max_width")) opt->value = 8.0;
+    if (auto* opt = cfg.option<ConfigOptionFloat>("prime_tower_brim_width")) opt->value = summary.rec_tower_brim_width;
+    if (auto* opt = cfg.option<ConfigOptionFloat>("wipe_tower_cone_angle")) opt->value = summary.rec_tower_cone_angle;
+    if (auto* opt = cfg.option<ConfigOptionFloat>("wipe_tower_rib_width")) opt->value = summary.rec_tower_rib_width;
+    if (auto* opt = cfg.option<ConfigOptionFloat>("wipe_tower_extra_rib_length")) opt->value = summary.rec_tower_extra_rib_length;
+    if (auto* opt = cfg.option<ConfigOptionFloat>("wipe_tower_max_purge_speed")) opt->value = summary.rec_tower_max_speed;
+    if (auto* opt = cfg.option<ConfigOptionEnum<WipeTowerWallType>>("wipe_tower_wall_type"))
+        opt->value = (summary.rec_tower_wall_type == "cone") ? wtwCone : wtwRib;
+    update_ui_from_settings();
+
+    if (m_plater->get_notification_manager()) {
+        std::ostringstream oss;
+        oss.precision(1);
+        oss << std::fixed
+            << "Snapmaker Orca VN: Đã bật chống gãy tháp ("
+            << (summary.rec_tower_wall_type == "cone" ? "Cone" : "Rib")
+            << " + Internal Ribs, Brim " << summary.rec_tower_brim_width
+            << "mm, Cone " << summary.rec_tower_cone_angle << "°, Max "
+            << summary.rec_tower_max_speed << " mm/s).";
+        m_plater->get_notification_manager()->push_notification(
+            NotificationType::CustomNotification,
+            NotificationManager::NotificationLevel::PrintInfoNotificationLevel,
+            oss.str());
+    }
+}
+
+void MainFrame::snapvn_action_fix_model_preserve_color()
+{
+    if (!m_plater || m_plater->model().objects.empty())
+        return;
+
+#ifdef _WIN32
+    if (wxGetApp().obj_list() && m_plater->can_fix_through_netfabb()) {
+        wxGetApp().obj_list()->fix_through_netfabb();
+        return;
+    }
+#endif
+
+    Plater::TakeSnapshot snapshot(m_plater, "Fix Model (Preserve Color)");
+    wxBusyCursor wait;
+    std::vector<int> obj_idxs, vol_idxs;
+    if (wxGetApp().obj_list())
+        wxGetApp().obj_list()->get_selection_indexes(obj_idxs, vol_idxs);
+    if (obj_idxs.empty()) {
+        for (size_t oi = 0; oi < m_plater->model().objects.size(); ++oi)
+            obj_idxs.push_back(static_cast<int>(oi));
+    }
+
+    size_t repaired_count = 0;
+    for (int obj_idx : obj_idxs) {
+        if (obj_idx < 0 || obj_idx >= static_cast<int>(m_plater->model().objects.size()))
+            continue;
+        ModelObject* mo = m_plater->model().objects[obj_idx];
+        bool changed = false;
+        for (ModelVolume* mv : mo->volumes) {
+            if (mv->is_model_part() && Slic3r::SnapVN::repair_volume_preserve_color(*mv)) {
+                repaired_count++;
+                changed = true;
+            }
+        }
+        if (changed)
+            m_plater->changed_mesh(obj_idx);
+    }
+
+    if (repaired_count > 0 && m_plater->get_notification_manager()) {
+        m_plater->get_notification_manager()->push_notification(
+            NotificationType::CustomNotification,
+            NotificationManager::NotificationLevel::PrintInfoNotificationLevel,
+            "Snapmaker Orca VN: Đã vá lưới Fix Model cho " + std::to_string(repaired_count) + " phần tử (giữ nguyên màu painted)!");
+    }
+}
+
+void MainFrame::snapvn_action_apply_ai_recommended()
+{
+    if (!m_plater || !wxGetApp().preset_bundle)
+        return;
+    const auto summary = Slic3r::SnapVN::scan_model_summary(m_plater->model(), "Snapmaker U1");
+    DynamicPrintConfig& cfg = wxGetApp().preset_bundle->prints.get_edited_preset().config;
+    if (auto* opt = cfg.option<ConfigOptionFloat>("layer_height")) opt->value = summary.rec_layer_height;
+    if (auto* opt = cfg.option<ConfigOptionInt>("wall_loops")) opt->value = summary.rec_wall_loops;
+    if (auto* opt = cfg.option<ConfigOptionBool>("enable_support")) opt->value = summary.rec_enable_support;
+    if (auto* opt = cfg.option<ConfigOptionFloat>("brim_width")) opt->value = summary.rec_brim_width;
+    if (summary.has_paint) {
+        snapvn_action_anti_break_tower();
+        return;
+    }
+    update_ui_from_settings();
+}
+
+void MainFrame::snapvn_send_ai_chat_scan()
+{
+    if (!m_plater || !m_ai_advisor_view || !m_ai_advisor_view->getWebView())
+        return;
+    const auto s = Slic3r::SnapVN::scan_model_summary(m_plater->model(), "Snapmaker U1");
+    nlohmann::json msg;
+    msg["type"] = "scan";
+    msg["text"] = Slic3r::SnapVN::format_ai_mesh_report_vi(s);
+    msg["showActions"] = true;
+    msg["metrics"] = {
+        {"score", static_cast<int>(s.score)},
+        {"dx", s.dx}, {"dy", s.dy}, {"dz", s.dz},
+        {"tris", s.total_tris},
+        {"badEdges", s.bad_edges},
+        {"overhang45", s.overhang45},
+        {"hasPaint", s.has_paint}
+    };
+    m_ai_advisor_view->getWebView()->RunScript(wxString::FromUTF8("window.snapvnReceive(" + msg.dump() + ");"));
 }
 
 

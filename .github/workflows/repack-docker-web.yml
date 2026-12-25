@@ -1,12 +1,6 @@
 name: Repack & Smoke-Test Web Docker (KasmVNC)
 
 on:
-  push:
-    branches:
-      - main
-    paths:
-      - 'docker/**'
-      - '.github/workflows/repack-docker-web.yml'
   workflow_dispatch:
 
 permissions:

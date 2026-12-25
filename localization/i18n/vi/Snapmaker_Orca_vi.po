@@ -1,0 +1,1265 @@
+msgid ""
+msgstr ""
+"Project-Id-Version: Snapmaker Orca VN 2.4.3\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-12-26 02:15+0700\n"
+"PO-Revision-Date: 2026-12-26 02:15+0700\n"
+"Last-Translator: Snapmaker Orca VN Team\n"
+"Language-Team: Vietnamese\n"
+"Language: vi\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=1; plural=0;\n"
+
+msgid "About %s"
+msgstr "Giới thiệu %s"
+
+msgid "Acceleration"
+msgstr "Gia tốc"
+
+msgid "Adaptive Cubic"
+msgstr "Lập phương thích ứng"
+
+msgid "Add"
+msgstr "Thêm mô hình"
+
+msgid "Add Modifier"
+msgstr "Thêm bộ sửa đổi"
+
+msgid "Add Negative Part"
+msgstr "Thêm khối khoét âm"
+
+msgid "Add Part"
+msgstr "Thêm phần tử"
+
+msgid "Add Primitive"
+msgstr "Thêm khối cơ bản"
+
+msgid "Add SVG"
+msgstr "Thêm hình SVG"
+
+msgid "Add Settings"
+msgstr "Thêm thông số"
+
+msgid "Add plate"
+msgstr "Thêm bàn in"
+
+msgid "Advanced"
+msgstr "Nâng cao"
+
+msgid "Aligned"
+msgstr "Thẳng hàng"
+
+msgid "Aligned Rectilinear"
+msgstr "Đường thẳng song song"
+
+msgid "All"
+msgstr "Tất cả"
+
+msgid "All plates"
+msgstr "Tất cả bàn in"
+
+msgid "All solid layers"
+msgstr "Mọi lớp đặc"
+
+msgid "All walls"
+msgstr "Mọi tường"
+
+msgid "Alternate extra wall"
+msgstr "Xen kẽ thêm vòng tường"
+
+msgid "Apply"
+msgstr "Áp dụng"
+
+msgid "Arachne"
+msgstr "Arachne (thông minh)"
+
+msgid "Arc fitting"
+msgstr "Khớp cung tròn (Arc)"
+
+msgid "Arrange"
+msgstr "Sắp xếp"
+
+msgid "Arrange all objects"
+msgstr "Sắp xếp tự động mọi đối tượng"
+
+msgid "Arrange objects on selected plates"
+msgstr "Sắp xếp đối tượng trên bàn đang chọn"
+
+msgid "Assemble"
+msgstr "Lắp ghép"
+
+msgid "Assembly View"
+msgstr "Chế độ lắp ráp"
+
+msgid "Auto"
+msgstr "Tự động"
+
+msgid "Auto Orient"
+msgstr "Tự xoay tối ưu"
+
+msgid "Auto orient all objects on current plate"
+msgstr "Tự xoay tối ưu mọi đối tượng trên bàn hiện tại"
+
+msgid "Auto orient all/selected objects"
+msgstr "Tự xoay tối ưu tất cả / đối tượng đang chọn"
+
+msgid "Auto-calculate"
+msgstr "Tự tính toán"
+
+msgid "Auto-save"
+msgstr "Tự động lưu"
+
+msgid "Back"
+msgstr "Mặt sau"
+
+msgid "Bed adhesion"
+msgstr "Độ bám bàn in"
+
+msgid "Bed type"
+msgstr "Loại mặt bàn"
+
+msgid "Bottom"
+msgstr "Dưới"
+
+msgid "Bottom Z distance"
+msgstr "Khoảng cách Z phía dưới"
+
+msgid "Bottom interface layers"
+msgstr "Số lớp giao diện dưới"
+
+msgid "Bottom shell layers"
+msgstr "Số lớp vỏ dưới"
+
+msgid "Bottom shell thickness"
+msgstr "Độ dày vỏ dưới"
+
+msgid "Bottom surface pattern"
+msgstr "Kiểu bề mặt dưới"
+
+msgid "Bridge"
+msgstr "Cầu nối"
+
+msgid "Bridge flow"
+msgstr "Lưu lượng cầu nối"
+
+msgid "Brim type"
+msgstr "Kiểu vành bám (Brim)"
+
+msgid "Brim width"
+msgstr "Độ rộng vành bám (Brim)"
+
+msgid "Brim-object gap"
+msgstr "Khe hở Brim - mẫu"
+
+msgid "By layer"
+msgstr "Theo từng lớp"
+
+msgid "By object"
+msgstr "Theo từng đối tượng"
+
+msgid "Calibration"
+msgstr "Hiệu chuẩn"
+
+msgid "Camera"
+msgstr "Góc nhìn Camera"
+
+msgid "Cancel"
+msgstr "Hủy"
+
+msgid "Center"
+msgstr "Căn giữa bàn in"
+
+msgid "Change Filament"
+msgstr "Đổi sợi nhựa"
+
+msgid "Change Type"
+msgstr "Đổi loại"
+
+msgid "Check for updates"
+msgstr "Kiểm tra cập nhật"
+
+msgid "Classic"
+msgstr "Cổ điển"
+
+msgid "Clear"
+msgstr "Xóa trắng"
+
+msgid "Clone"
+msgstr "Nhân bản"
+
+msgid "Close"
+msgstr "Đóng"
+
+msgid "Color Mixing"
+msgstr "Pha màu"
+
+msgid "Color Mixing Match"
+msgstr "Khớp pha màu"
+
+msgid "Color Scheme"
+msgstr "Bảng màu hiển thị"
+
+msgid "Color painting"
+msgstr "Tô màu đa sắc"
+
+msgid "Concentric"
+msgstr "Đồng tâm"
+
+msgid "Cone"
+msgstr "Hình nón loe đáy (Cone)"
+
+msgid "Cone angle"
+msgstr "Góc loe hình nón"
+
+msgid "Confirm"
+msgstr "Xác nhận"
+
+msgid "Connect"
+msgstr "Kết nối"
+
+msgid "Continue"
+msgstr "Tiếp tục"
+
+msgid "Contour"
+msgstr "Đường viền ngoài"
+
+msgid "Convert to printable"
+msgstr "Chuyển thành khối in"
+
+msgid "Cool Plate"
+msgstr "Bàn mát"
+
+msgid "Cooling"
+msgstr "Làm mát"
+
+msgid "Copy"
+msgstr "Sao chép"
+
+msgid "Cost"
+msgstr "Chi phí"
+
+msgid "Cross Hatch"
+msgstr "Đan chéo (Cross Hatch)"
+
+msgid "Cubic"
+msgstr "Lập phương (Cubic)"
+
+msgid "Current AMS humidity"
+msgstr "Độ ẩm hộp sấy AMS hiện tại"
+
+msgid "Cut"
+msgstr "Cắt mô hình"
+
+msgid "Default"
+msgstr "Mặc định"
+
+msgid "Delete"
+msgstr "Xóa"
+
+msgid "Delete All"
+msgstr "Xóa tất cả"
+
+msgid "Delete preset"
+msgstr "Xóa cấu hình"
+
+msgid "Description"
+msgstr "Mô tả"
+
+msgid "Deselect All"
+msgstr "Bỏ chọn tất cả"
+
+msgid "Details"
+msgstr "Chi tiết"
+
+msgid "Detect overhang wall"
+msgstr "Phát hiện tường nhô treo"
+
+msgid "Detect thin walls"
+msgstr "Phát hiện tường mỏng"
+
+msgid "Developer mode"
+msgstr "Chế độ lập trình"
+
+msgid "Device"
+msgstr "Thiết bị"
+
+msgid "Disabled"
+msgstr "Đang tắt"
+
+msgid "Disconnect"
+msgstr "Ngắt kết nối"
+
+msgid "Download"
+msgstr "Tải xuống"
+
+msgid "Drying"
+msgstr "Đang sấy"
+
+msgid "Duplicate"
+msgstr "Nhân đôi"
+
+msgid "Edit"
+msgstr "Chỉnh sửa"
+
+msgid "Embossed text"
+msgstr "Chữ nổi"
+
+msgid "Enable"
+msgstr "Bật"
+
+msgid "Enable Dark mode"
+msgstr "Bật giao diện Bạc (Silver)"
+
+msgid "Enable dark mode"
+msgstr "Bật giao diện Bạc (Silver) tối dịu mắt"
+
+msgid "Enable support"
+msgstr "Bật chống đỡ (Support)"
+
+msgid "Enabled"
+msgstr "Đang bật"
+
+msgid "Engineering Plate"
+msgstr "Bàn kỹ thuật"
+
+msgid "Error"
+msgstr "Lỗi"
+
+msgid "Estimated printing time"
+msgstr "Thời gian in dự kiến"
+
+msgid "Exclude objects"
+msgstr "Loại trừ đối tượng khi lỗi"
+
+msgid "Exit"
+msgstr "Thoát"
+
+msgid "Export"
+msgstr "Xuất tệp"
+
+msgid "Export 3MF"
+msgstr "Xuất 3MF"
+
+msgid "Export G-code file"
+msgstr "Xuất tệp G-code"
+
+msgid "Export OBJ"
+msgstr "Xuất OBJ"
+
+msgid "Export STEP"
+msgstr "Xuất STEP"
+
+msgid "Export STLs"
+msgstr "Xuất nhiều STL"
+
+msgid "Export all sliced files"
+msgstr "Xuất tất cả tệp đã cắt lớp"
+
+msgid "Export as STL"
+msgstr "Xuất STL"
+
+msgid "Export as one STL"
+msgstr "Xuất gộp 1 tệp STL"
+
+msgid "Export generic 3MF"
+msgstr "Xuất 3MF chuẩn"
+
+msgid "Export logs"
+msgstr "Xuất nhật ký lỗi"
+
+msgid "Export plate sliced file"
+msgstr "Xuất tệp đã cắt lớp"
+
+msgid "Export preset"
+msgstr "Xuất cấu hình"
+
+msgid "Extra rib length"
+msgstr "Chiều dài gân phụ"
+
+msgid "Failed"
+msgstr "Thất bại"
+
+msgid "Feature type"
+msgstr "Loại đường in"
+
+msgid "Filament"
+msgstr "Sợi nhựa"
+
+msgid "Filament Management"
+msgstr "Quản lý sợi nhựa"
+
+msgid "Filament used"
+msgstr "Nhựa sử dụng"
+
+msgid "Filaments"
+msgstr "Sợi nhựa"
+
+msgid "File"
+msgstr "Tệp"
+
+msgid "Fill bed with instances"
+msgstr "Nhân bản đầy bàn in"
+
+msgid "Fillet wall"
+msgstr "Bo tròn vách tháp"
+
+msgid "Filter"
+msgstr "Lọc"
+
+msgid "Finish"
+msgstr "Hoàn tất"
+
+msgid "First layer height"
+msgstr "Chiều cao lớp đầu"
+
+msgid "Fix model"
+msgstr "Vá lưới mô hình (Giữ màu)"
+
+msgid "Flow"
+msgstr "Lưu lượng"
+
+msgid "Flow Rate"
+msgstr "Lưu lượng nhựa"
+
+msgid "Flow ratio"
+msgstr "Hệ số lưu lượng"
+
+msgid "Flush into objects' infill"
+msgstr "Xả màu vào lõi mẫu"
+
+msgid "Flush into objects' support"
+msgstr "Xả màu vào chống đỡ"
+
+msgid "Flush into this object"
+msgstr "Xả màu vào đối tượng này"
+
+msgid "Flush volume"
+msgstr "Lưu lượng xả màu"
+
+msgid "Flushing volumes"
+msgstr "Lưu lượng xả màu"
+
+msgid "Forward"
+msgstr "Tiến tới"
+
+msgid "Front"
+msgstr "Trước"
+
+msgid "Fuzzy skin"
+msgstr "Bề mặt nhám (Fuzzy skin)"
+
+msgid "G-code output"
+msgstr "Đầu ra G-code"
+
+msgid "General Settings"
+msgstr "Cài đặt chung"
+
+msgid "Global"
+msgstr "Toàn cục"
+
+msgid "Grid"
+msgstr "Lưới vuông (Grid)"
+
+msgid "Gyroid"
+msgstr "Gyroid (bền đa hướng)"
+
+msgid "Height"
+msgstr "Chiều cao"
+
+msgid "Height range Modifier"
+msgstr "Bộ sửa đổi theo chiều cao"
+
+msgid "Help"
+msgstr "Trợ giúp"
+
+msgid "Hide"
+msgstr "Ẩn"
+
+msgid "High Flow"
+msgstr "Lưu lượng cao"
+
+msgid "Home"
+msgstr "Trang chủ"
+
+msgid "Honeycomb"
+msgstr "Tổ ong (Honeycomb)"
+
+msgid "Humidity"
+msgstr "Độ ẩm"
+
+msgid "Idle"
+msgstr "Chờ"
+
+msgid "Ignore"
+msgstr "Bỏ qua"
+
+msgid "Import"
+msgstr "Nhập tệp"
+
+msgid "Import preset"
+msgstr "Nhập cấu hình"
+
+msgid "Infill/Wall overlap"
+msgstr "Độ chồng lấn lõi / tường"
+
+msgid "Info"
+msgstr "Thông tin"
+
+msgid "Initial layer"
+msgstr "Lớp đầu tiên"
+
+msgid "Initial layer height"
+msgstr "Chiều cao lớp đầu"
+
+msgid "Initial layer speed"
+msgstr "Tốc độ lớp đầu"
+
+msgid "Inner brim only"
+msgstr "Chỉ Brim trong"
+
+msgid "Inner wall"
+msgstr "Tường trong"
+
+msgid "Inner wall acceleration"
+msgstr "Gia tốc tường trong"
+
+msgid "Inner wall speed"
+msgstr "Tốc độ tường trong"
+
+msgid "Inner/Outer"
+msgstr "Trong trước / Ngoài sau"
+
+msgid "Inner/Outer/Inner"
+msgstr "Trong / Ngoài / Trong"
+
+msgid "Input shaping"
+msgstr "Chống rung (Input Shaping)"
+
+msgid "Internal ribs"
+msgstr "Khung xương trong tháp"
+
+msgid "Internal solid infill"
+msgstr "Lấp đặc bên trong"
+
+msgid "Ironing"
+msgstr "Ủi phẳng bề mặt (Ironing)"
+
+msgid "Iso"
+msgstr "Đẳng trắc (Iso)"
+
+msgid "Jerk"
+msgstr "Độ giật (Jerk)"
+
+msgid "Language"
+msgstr "Ngôn ngữ"
+
+msgid "Latest version"
+msgstr "Phiên bản mới nhất"
+
+msgid "Lay on face"
+msgstr "Đặt phẳng theo mặt"
+
+msgid "Layer"
+msgstr "Lớp"
+
+msgid "Layer height"
+msgstr "Chiều cao lớp"
+
+msgid "Left"
+msgstr "Trái"
+
+msgid "Left Time"
+msgstr "Thời gian còn lại"
+
+msgid "Length"
+msgstr "Chiều dài"
+
+msgid "Libraries"
+msgstr "Thư viện"
+
+msgid "License"
+msgstr "Giấy phép"
+
+msgid "Lightning"
+msgstr "Tia chớp (tiết kiệm nhựa)"
+
+msgid "Line type"
+msgstr "Loại nét"
+
+msgid "Line width"
+msgstr "Độ rộng đường in"
+
+msgid "Loading..."
+msgstr "Đang tải..."
+
+msgid "Lock"
+msgstr "Khóa"
+
+msgid "Login Region"
+msgstr "Khu vực đăng nhập"
+
+msgid "Max flowrate"
+msgstr "Lưu lượng tối đa"
+
+msgid "Max purge speed"
+msgstr "Tốc độ xả tối đa"
+
+msgid "Measure"
+msgstr "Đo kích thước"
+
+msgid "Merge"
+msgstr "Gộp đối tượng"
+
+msgid "Mesh Boolean"
+msgstr "Phép toán lưới Boolean"
+
+msgid "Mirror"
+msgstr "Lật gương"
+
+msgid "Model printing time"
+msgstr "Thời gian in mẫu"
+
+msgid "Modify"
+msgstr "Chỉnh sửa"
+
+msgid "Monotonic"
+msgstr "Đơn điệu (Monotonic)"
+
+msgid "Monotonic line"
+msgstr "Đường đơn điệu"
+
+msgid "More"
+msgstr "Thêm"
+
+msgid "Motion ability"
+msgstr "Khả năng chuyển động"
+
+msgid "Mouse ear"
+msgstr "Tai chuột (Mouse ear)"
+
+msgid "Move"
+msgstr "Di chuyển"
+
+msgid "Multimaterial"
+msgstr "Đa sắc"
+
+msgid "Name"
+msgstr "Tên"
+
+msgid "Nearest"
+msgstr "Gần nhất"
+
+msgid "New Project"
+msgstr "Dự án mới"
+
+msgid "Next"
+msgstr "Tiếp theo"
+
+msgid "No"
+msgstr "Không"
+
+msgid "No ironing"
+msgstr "Không ủi"
+
+msgid "No-brim"
+msgstr "Không dùng Brim"
+
+msgid "None"
+msgstr "Không"
+
+msgid "Normal printing"
+msgstr "In thường"
+
+msgid "Normal(auto)"
+msgstr "Tiêu chuẩn (tự động)"
+
+msgid "Normal(manual)"
+msgstr "Tiêu chuẩn (thủ công)"
+
+msgid "Note: The firmware version of SnapmakerU1 should be no less than"
+msgstr "Lưu ý: Phiên bản firmware của Snapmaker U1 phải từ"
+
+msgid "Nozzle"
+msgstr "Đầu phun"
+
+msgid "Nozzle diameter"
+msgstr "Đường kính đầu phun"
+
+msgid "OK"
+msgstr "Đồng ý"
+
+msgid "Object"
+msgstr "Đối tượng"
+
+msgid "Objects"
+msgstr "Đối tượng"
+
+msgid "On build plate only"
+msgstr "Chỉ dựng từ bàn in"
+
+msgid "Open"
+msgstr "Mở"
+
+msgid "Open Project"
+msgstr "Mở dự án"
+
+msgid "Options"
+msgstr "Tùy chọn"
+
+msgid "Order of walls"
+msgstr "Thứ tự in tường"
+
+msgid "Orient"
+msgstr "Tự xoay"
+
+msgid "Orthographic"
+msgstr "Trực giao"
+
+msgid "Others"
+msgstr "Khác"
+
+msgid "Outer and inner brim"
+msgstr "Cả Brim trong & ngoài"
+
+msgid "Outer brim only"
+msgstr "Chỉ Brim ngoài"
+
+msgid "Outer wall"
+msgstr "Tường ngoài"
+
+msgid "Outer wall acceleration"
+msgstr "Gia tốc tường ngoài"
+
+msgid "Outer wall speed"
+msgstr "Tốc độ tường ngoài"
+
+msgid "Outer/Inner"
+msgstr "Ngoài trước / Trong sau"
+
+msgid "Overhangs"
+msgstr "Phần nhô treo (Overhang)"
+
+msgid "Painted"
+msgstr "Theo vùng đã tô"
+
+msgid "Paste"
+msgstr "Dán"
+
+msgid "Pause"
+msgstr "Tạm dừng"
+
+msgid "Per-object settings"
+msgstr "Cài đặt riêng cho đối tượng"
+
+msgid "Perspective"
+msgstr "Phối cảnh 3D"
+
+msgid "Plate"
+msgstr "Bàn in"
+
+msgid "Position"
+msgstr "Vị trí"
+
+msgid "Precision"
+msgstr "Độ chính xác"
+
+msgid "Preferences"
+msgstr "Tùy chọn"
+
+msgid "Prepare"
+msgstr "Chuẩn bị"
+
+msgid "Pressure Advance"
+msgstr "Bù áp suất (PA)"
+
+msgid "Preview"
+msgstr "Xem trước"
+
+msgid "Previous"
+msgstr "Trước đó"
+
+msgid "Prime tower"
+msgstr "Tháp xả mồi đa sắc"
+
+msgid "Prime tower brim width"
+msgstr "Độ rộng vành bám tháp"
+
+msgid "Prime volume"
+msgstr "Thể tích mồi"
+
+msgid "Print"
+msgstr "In"
+
+msgid "Print plate"
+msgstr "In bàn này"
+
+msgid "Print sequence"
+msgstr "Thứ tự in"
+
+msgid "Printable"
+msgstr "Có thể in"
+
+msgid "Printer"
+msgstr "Máy in"
+
+msgid "Process"
+msgstr "Quy trình in"
+
+msgid "Progress"
+msgstr "Tiến trình"
+
+msgid "Project"
+msgstr "Dự án"
+
+msgid "Project Presets"
+msgstr "Cấu hình dự án"
+
+msgid "Quality"
+msgstr "Chất lượng"
+
+msgid "Quit"
+msgstr "Thoát"
+
+msgid "Raft layers"
+msgstr "Số lớp đế Raft"
+
+msgid "Random"
+msgstr "Ngẫu nhiên"
+
+msgid "Ready"
+msgstr "Sẵn sàng"
+
+msgid "Recent projects"
+msgstr "Dự án gần đây"
+
+msgid "Rectangle"
+msgstr "Chữ nhật"
+
+msgid "Rectilinear"
+msgstr "Đường thẳng (Rectilinear)"
+
+msgid "Redo"
+msgstr "Làm lại"
+
+msgid "Refresh"
+msgstr "Làm mới"
+
+msgid "Reload"
+msgstr "Tải lại"
+
+msgid "Reload from disk"
+msgstr "Tải lại từ ổ đĩa"
+
+msgid "Remove Settings"
+msgstr "Xóa thông số"
+
+msgid "Remove small overhangs"
+msgstr "Bỏ phần treo nhỏ"
+
+msgid "Rename"
+msgstr "Đổi tên"
+
+msgid "Replace with STL"
+msgstr "Thay bằng tệp STL"
+
+msgid "Report a Bug"
+msgstr "Báo lỗi"
+
+msgid "Reset"
+msgstr "Đặt lại"
+
+msgid "Resolution"
+msgstr "Độ phân giải"
+
+msgid "Restore"
+msgstr "Khôi phục"
+
+msgid "Resume"
+msgstr "Tiếp tục"
+
+msgid "Retraction test"
+msgstr "Kiểm tra rút nhựa"
+
+msgid "Retry"
+msgstr "Thử lại"
+
+msgid "Rib"
+msgstr "Gân tăng cứng (Rib)"
+
+msgid "Rib width"
+msgstr "Độ rộng gân tháp"
+
+msgid "Right"
+msgstr "Phải"
+
+msgid "Rotate"
+msgstr "Xoay"
+
+msgid "Rotation"
+msgstr "Góc xoay"
+
+msgid "Save"
+msgstr "Lưu"
+
+msgid "Save As"
+msgstr "Lưu thành"
+
+msgid "Save Project"
+msgstr "Lưu dự án"
+
+msgid "Save Project as"
+msgstr "Lưu dự án thành"
+
+msgid "Scale"
+msgstr "Tỉ lệ"
+
+msgid "Seam"
+msgstr "Đường nối (Seam)"
+
+msgid "Seam painting"
+msgstr "Tô đường nối"
+
+msgid "Seam position"
+msgstr "Vị trí đường nối"
+
+msgid "Search"
+msgstr "Tìm kiếm"
+
+msgid "Select All"
+msgstr "Chọn tất cả"
+
+msgid "Send"
+msgstr "Gửi file in"
+
+msgid "Serial:"
+msgstr "Số sê-ri:"
+
+msgid "Set number of instances"
+msgstr "Đặt số lượng bản sao"
+
+msgid "Settings"
+msgstr "Cài đặt"
+
+msgid "Show"
+msgstr "Hiện"
+
+msgid "Show overhangs"
+msgstr "Hiện vùng treo"
+
+msgid "Show retractions"
+msgstr "Hiện điểm rút nhựa"
+
+msgid "Show seams"
+msgstr "Hiện đường nối"
+
+msgid "Show travel"
+msgstr "Hiện đường di chuyển"
+
+msgid "Simplify model"
+msgstr "Giảm tam giác mô hình"
+
+msgid "Size"
+msgstr "Kích thước"
+
+msgid "Skirt distance"
+msgstr "Khoảng cách viền"
+
+msgid "Skirt height"
+msgstr "Chiều cao viền"
+
+msgid "Skirt loops"
+msgstr "Số vòng viền (Skirt)"
+
+msgid "Slice all"
+msgstr "Cắt lớp tất cả"
+
+msgid "Slice gap closing radius"
+msgstr "Bán kính khép khe hở"
+
+msgid "Slice plate"
+msgstr "Cắt lớp bàn in"
+
+msgid "Slicing"
+msgstr "Đang cắt lớp"
+
+msgid "Slicing..."
+msgstr "Đang cắt lớp..."
+
+msgid "Slow down for overhangs"
+msgstr "Giảm tốc phần nhô treo"
+
+msgid "Smooth PEI Plate / High Temp Plate"
+msgstr "Bàn PEI mịn / chịu nhiệt"
+
+msgid "Smooth mesh"
+msgstr "Làm mịn lưới"
+
+msgid "Snapmaker Orca "
+msgstr "Snapmaker Orca VN "
+
+msgid "Snapmaker Orca VN "
+msgstr "Snapmaker Orca VN "
+
+msgid "Snapmaker Orca VN integrates some features from the 3D printing open-source community, with specific attributions provided in the code comments."
+msgstr "Snapmaker Orca VN tích hợp các tính năng từ cộng đồng in 3D mã nguồn mở (ghi chú rõ trong mã nguồn)."
+
+msgid "Snapmaker Orca VN is Based on Orca Slicer"
+msgstr "Snapmaker Orca VN dựa trên Orca Slicer"
+
+msgid "Snapmaker Orca VN is forked from Orca Slicer by SoftFever."
+msgstr "Snapmaker Orca VN được phát triển từ Orca Slicer của SoftFever."
+
+msgid "Snapmaker Orca VN is licensed under "
+msgstr "Snapmaker Orca VN được cấp phép theo "
+
+msgid "Snapmaker Orca VN is licensed under the GNU Affero General Public License, version 3."
+msgstr "Snapmaker Orca VN được cấp phép theo GNU Affero General Public License phiên bản 3."
+
+msgid "Snapmaker Orca is Based on Orca Slicer"
+msgstr "Snapmaker Orca VN dựa trên Orca Slicer"
+
+msgid "Snapmaker Orca is licensed under "
+msgstr "Snapmaker Orca VN được cấp phép theo "
+
+msgid "Sort"
+msgstr "Sắp xếp"
+
+msgid "Sparse infill"
+msgstr "Lõi rỗng bên trong"
+
+msgid "Sparse infill density"
+msgstr "Mật độ lõi trong"
+
+msgid "Sparse infill pattern"
+msgstr "Kiểu lõi trong"
+
+msgid "Special mode"
+msgstr "Chế độ đặc biệt"
+
+msgid "Speed"
+msgstr "Tốc độ"
+
+msgid "Spiral vase"
+msgstr "In xoắn ốc (Spiral vase)"
+
+msgid "Split to objects"
+msgstr "Tách thành các đối tượng"
+
+msgid "Split to parts"
+msgstr "Tách thành các phần tử"
+
+msgid "Standard"
+msgstr "Tiêu chuẩn"
+
+msgid "Status"
+msgstr "Trạng thái"
+
+msgid "Stop"
+msgstr "Dừng"
+
+msgid "Strength"
+msgstr "Độ bền"
+
+msgid "Style"
+msgstr "Phong cách"
+
+msgid "Success"
+msgstr "Thành công"
+
+msgid "Support"
+msgstr "Chống đỡ"
+
+msgid "Support critical regions only"
+msgstr "Chỉ chống vùng trọng yếu"
+
+msgid "Support painting"
+msgstr "Tô vùng hỗ trợ"
+
+msgid "Support wall loops"
+msgstr "Số vòng tường chống đỡ"
+
+msgid "Support/object xy distance"
+msgstr "Khoảng cách XY tới mẫu"
+
+msgid "Switch to Prepare"
+msgstr "Chuyển sang Chuẩn bị"
+
+msgid "Switch to Preview"
+msgstr "Chuyển sang Xem trước"
+
+msgid "System Presets"
+msgstr "Cấu hình hệ thống"
+
+msgid "Temperature"
+msgstr "Nhiệt độ"
+
+msgid "Temperature tower"
+msgstr "Tháp nhiệt độ"
+
+msgid "Text"
+msgstr "Chữ nổi/chìm"
+
+msgid "Textured PEI Plate"
+msgstr "Bàn PEI nhám"
+
+msgid "Theme"
+msgstr "Giao diện"
+
+msgid "Threshold angle"
+msgstr "Góc ngưỡng chống đỡ"
+
+msgid "Time"
+msgstr "Thời gian"
+
+msgid "Tolerance test"
+msgstr "Kiểm tra dung sai"
+
+msgid "Tools"
+msgstr "Công cụ"
+
+msgid "Top"
+msgstr "Trên"
+
+msgid "Top Z distance"
+msgstr "Khoảng cách Z phía trên"
+
+msgid "Top interface layers"
+msgstr "Số lớp giao diện trên"
+
+msgid "Top shell layers"
+msgstr "Số lớp vỏ trên"
+
+msgid "Top shell thickness"
+msgstr "Độ dày vỏ trên"
+
+msgid "Top surface"
+msgstr "Bề mặt trên"
+
+msgid "Top surface pattern"
+msgstr "Kiểu bề mặt trên"
+
+msgid "Top surfaces"
+msgstr "Các bề mặt trên"
+
+msgid "Top/bottom shells"
+msgstr "Lớp vỏ trên/dưới"
+
+msgid "Topmost surface only"
+msgstr "Chỉ bề mặt cao nhất"
+
+msgid "Total"
+msgstr "Tổng cộng"
+
+msgid "Travel"
+msgstr "Di chuyển không in (Travel)"
+
+msgid "Travel acceleration"
+msgstr "Gia tốc di chuyển"
+
+msgid "Travel speed"
+msgstr "Tốc độ di chuyển"
+
+msgid "Travel time"
+msgstr "Thời gian di chuyển"
+
+msgid "Tree hybrid"
+msgstr "Cây lai"
+
+msgid "Tree organic"
+msgstr "Cây hữu cơ"
+
+msgid "Tree slim"
+msgstr "Cây mảnh"
+
+msgid "Tree strong"
+msgstr "Cây khỏe"
+
+msgid "Tree(auto)"
+msgstr "Dạng cây (tự động)"
+
+msgid "Tree(manual)"
+msgstr "Dạng cây (thủ công)"
+
+msgid "Type"
+msgstr "Kiểu chống đỡ"
+
+msgid "Undo"
+msgstr "Hoàn tác"
+
+msgid "Units"
+msgstr "Đơn vị"
+
+msgid "Unlock"
+msgstr "Mở khóa"
+
+msgid "Unprintable"
+msgstr "Không in"
+
+msgid "Upload"
+msgstr "Tải lên"
+
+msgid "User Manual"
+msgstr "Hướng dẫn sử dụng"
+
+msgid "User Presets"
+msgstr "Cấu hình người dùng"
+
+msgid "VFA"
+msgstr "Kiểm tra rung bề mặt (VFA)"
+
+msgid "Variable layer height"
+msgstr "Chiều cao lớp biến thiên"
+
+msgid "Verbose G-code"
+msgstr "G-code chi tiết"
+
+msgid "Version:"
+msgstr "Phiên bản:"
+
+msgid "View"
+msgstr "Hiển thị"
+
+msgid "View Source"
+msgstr "Xem mã nguồn"
+
+msgid "View Text"
+msgstr "Xem văn bản"
+
+msgid "Wall generator"
+msgstr "Bộ sinh đường tường"
+
+msgid "Wall loops"
+msgstr "Số vòng tường"
+
+msgid "Wall type"
+msgstr "Kiểu vách tháp"
+
+msgid "Walls"
+msgstr "Tường bao"
+
+msgid "Warning"
+msgstr "Cảnh báo"
+
+msgid "Weight"
+msgstr "Khối lượng"
+
+msgid "Width"
+msgstr "Chiều rộng"
+
+msgid "X axis"
+msgstr "Trục X"
+
+msgid "Y axis"
+msgstr "Trục Y"
+
+msgid "Yes"
+msgstr "Có"
+
+msgid "Z axis"
+msgstr "Trục Z"
+
+msgid "Zoom to fit"
+msgstr "Thu phóng vừa màn hình"
+

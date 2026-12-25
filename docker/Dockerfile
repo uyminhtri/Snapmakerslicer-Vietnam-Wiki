@@ -1,10 +1,10 @@
 FROM ghcr.io/linuxserver/baseimage-selkies:ubuntunoble
 
 LABEL org.opencontainers.image.source="https://github.com/uyminhtri/Snapmakerslicer-Vietnam"
-LABEL org.opencontainers.image.title="Snapmakerslicer-Vietnam"
-LABEL org.opencontainers.image.description="Native C++ Snapmakerslicer-Vietnam (Snapmaker Orca v2.4.3 fork) streamed in the browser via Selkies"
+LABEL org.opencontainers.image.title="Snapmaker Orca VN"
+LABEL org.opencontainers.image.description="Native C++ Snapmaker Orca VN (Snapmaker Orca v2.4.3 fork) streamed in the browser via Selkies"
 
-ENV TITLE="Snapmakerslicer-Vietnam" \
+ENV TITLE="Snapmaker Orca VN" \
     PIXELFLUX_WAYLAND=false \
     LANG=en_US.UTF-8 \
     LC_ALL=en_US.UTF-8 \
@@ -51,7 +51,7 @@ RUN apt-get update && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-ins
     x11-utils \
     xdg-utils \
     xterm \
-    && locale-gen en_US.UTF-8 en_GB.UTF-8 \
+    && locale-gen en_US.UTF-8 en_GB.UTF-8 vi_VN.UTF-8 \
     && rm -rf /var/lib/apt/lists/*
 
 COPY appdir /opt/snapmakerslicer-vietnam

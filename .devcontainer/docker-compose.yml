@@ -6,7 +6,7 @@ services:
       - PUID=1000
       - PGID=1000
       - TZ=Asia/Ho_Chi_Minh
-      - TITLE=Snapmakerslicer-Vietnam
+      - TITLE=Snapmaker Orca VN
     volumes:
       - snapvn-selkies-config:/config
       - ..:/config/workspace:cached

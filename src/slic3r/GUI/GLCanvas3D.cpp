@@ -8063,7 +8063,19 @@ void GLCanvas3D::_switch_toolbars_icon_filename()
         item->set_icon_filename(m_is_dark ? "split_parts_dark.svg" : "split_parts.svg");
 
         item = m_main_toolbar.get_item("layersediting");
-        item->set_icon_filename(m_is_dark ? "toolbar_variable_layer_height_dark.svg" : "toolbar_variable_layer_height.svg");
+        if (item) item->set_icon_filename(m_is_dark ? "toolbar_variable_layer_height_dark.svg" : "toolbar_variable_layer_height.svg");
+
+        item = m_main_toolbar.get_item("snapvn_b2o");
+        if (item) item->set_icon_filename(m_is_dark ? "snapvn_b2o_dark.svg" : "snapvn_b2o.svg");
+
+        item = m_main_toolbar.get_item("snapvn_hollow");
+        if (item) item->set_icon_filename(m_is_dark ? "snapvn_hollow_dark.svg" : "snapvn_hollow.svg");
+
+        item = m_main_toolbar.get_item("snapvn_tower");
+        if (item) item->set_icon_filename(m_is_dark ? "snapvn_tower_dark.svg" : "snapvn_tower.svg");
+
+        item = m_main_toolbar.get_item("snapvn_fix_color");
+        if (item) item->set_icon_filename(m_is_dark ? "snapvn_fix_color_dark.svg" : "snapvn_fix_color.svg");
     }
 
     // assemble view toolbar
@@ -8242,6 +8254,78 @@ bool GLCanvas3D::_init_main_toolbar()
         return res;
     };
     item.enabling_callback = []()->bool { return wxGetApp().plater()->can_layers_editing(); };
+    if (!m_main_toolbar.add_item(item))
+        return false;
+
+    // Snapmaker Orca VN tools integrated directly into Prepare tab toolbar
+    if (!m_main_toolbar.add_separator())
+        return false;
+
+    item.left.toggable = false;
+    item.left.render_callback = nullptr;
+    item.visibility_callback = GLToolbarItem::Default_Visibility_Callback;
+
+    item.name = "snapvn_b2o";
+    item.icon_filename = m_is_dark ? "snapvn_b2o_dark.svg" : "snapvn_b2o.svg";
+    item.tooltip = _utf8(wxString::FromUTF8("Chuyển đổi .3mf Bambu / Creality / Anycubic → Snapmaker U1 (Offline)"));
+    item.sprite_id++;
+    item.left.action_callback = [this]() {
+        if (m_canvas != nullptr)
+            m_canvas->CallAfter([]() {
+                if (wxGetApp().mainframe)
+                    wxGetApp().mainframe->snapvn_action_convert_b2o_3mf();
+            });
+    };
+    item.enabling_callback = []()->bool { return true; };
+    if (!m_main_toolbar.add_item(item))
+        return false;
+
+    item.name = "snapvn_hollow";
+    item.icon_filename = m_is_dark ? "snapvn_hollow_dark.svg" : "snapvn_hollow.svg";
+    item.tooltip = _utf8(wxString::FromUTF8("Hollow rỗng OpenVDB (Giữ màu 100%)"));
+    item.sprite_id++;
+    item.left.action_callback = [this]() {
+        if (m_canvas != nullptr)
+            m_canvas->CallAfter([]() {
+                if (wxGetApp().mainframe)
+                    wxGetApp().mainframe->snapvn_action_hollow_preserve_color(false);
+            });
+    };
+    item.enabling_callback = []()->bool {
+        return wxGetApp().plater() && !wxGetApp().plater()->model().objects.empty();
+    };
+    if (!m_main_toolbar.add_item(item))
+        return false;
+
+    item.name = "snapvn_tower";
+    item.icon_filename = m_is_dark ? "snapvn_tower_dark.svg" : "snapvn_tower.svg";
+    item.tooltip = _utf8(wxString::FromUTF8("Chống gãy tháp đa sắc (Creality / Cone + Rib)"));
+    item.sprite_id++;
+    item.left.action_callback = [this]() {
+        if (m_canvas != nullptr)
+            m_canvas->CallAfter([]() {
+                if (wxGetApp().mainframe)
+                    wxGetApp().mainframe->snapvn_action_anti_break_tower();
+            });
+    };
+    item.enabling_callback = []()->bool { return true; };
+    if (!m_main_toolbar.add_item(item))
+        return false;
+
+    item.name = "snapvn_fix_color";
+    item.icon_filename = m_is_dark ? "snapvn_fix_color_dark.svg" : "snapvn_fix_color.svg";
+    item.tooltip = _utf8(wxString::FromUTF8("Vá lưới Fix Model (Giữ màu)"));
+    item.sprite_id++;
+    item.left.action_callback = [this]() {
+        if (m_canvas != nullptr)
+            m_canvas->CallAfter([]() {
+                if (wxGetApp().mainframe)
+                    wxGetApp().mainframe->snapvn_action_fix_model_preserve_color();
+            });
+    };
+    item.enabling_callback = []()->bool {
+        return wxGetApp().plater() && !wxGetApp().plater()->model().objects.empty();
+    };
     if (!m_main_toolbar.add_item(item))
         return false;
 

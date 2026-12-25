@@ -8,6 +8,8 @@ on:
       - 'src/**'
       - 'deps/**'
       - 'resources/**'
+      - 'localization/**'
+      - 'docker/**'
       - 'CMakeLists.txt'
       - 'version.inc'
       - 'build_linux.sh'
@@ -19,7 +21,7 @@ permissions:
 
 jobs:
   build-docker-web:
-    name: Build Linux AppImage & KasmVNC Docker
+    name: Build Linux AppImage & Selkies Docker
     runs-on: ubuntu-24.04
     timeout-minutes: 180
 
@@ -46,7 +48,7 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y \
             autoconf build-essential cmake curl desktop-file-utils \
-            eglexternalplatform-dev extra-cmake-modules file git \
+            eglexternalplatform-dev extra-cmake-modules file gettext git \
             libcairo2-dev libcurl4-openssl-dev libdbus-1-dev libfuse2t64 \
             libgl1-mesa-dev libglew-dev libglu1-mesa-dev \
             libgstreamer-plugins-base1.0-dev libgstreamer-plugins-good1.0-dev \
@@ -71,7 +73,7 @@ jobs:
           sudo chown -R "$USER" ./
           ./build_linux.sh -dr
 
-      - name: Build Snapmakerslicer-Vietnam Linux AppImage
+      - name: Build Snapmaker Orca VN Linux AppImage
         run: |
           sudo ./build_linux.sh -ur
           sudo chown -R "$USER" ./
@@ -80,7 +82,7 @@ jobs:
       - name: Upload Linux AppImage artifact
         uses: actions/upload-artifact@v4
         with:
-          name: Snapmakerslicer-Vietnam-Linux-x86_64-AppImage
+          name: Snapmaker-Orca-VN-Linux-x86_64-AppImage
           path: ./build/*.AppImage
           if-no-files-found: warn
 
@@ -99,6 +101,57 @@ jobs:
           rm -rf build deps/build
           ls -la docker/appdir
 
+      - name: Build Docker image locally
+        run: |
+          docker build -t snapvn-test:latest ./docker
+
+      - name: Smoke-test libraries, permissions, HTTP 3000, and live C++ process
+        run: |
+          set -euo pipefail
+          docker run --rm --entrypoint bash snapvn-test:latest -c '
+            set -euo pipefail
+            ldconfig -p | grep -Fq "libOpenGL.so.0" || { echo "ERROR: libOpenGL.so.0 missing"; exit 1; }
+            ldconfig -p | grep -Fq "libwebkit2gtk-4.1.so.0" || { echo "ERROR: libwebkit2gtk-4.1.so.0 missing"; exit 1; }
+            ldconfig -p | grep -Fq "libjavascriptcoregtk-4.1.so.0" || { echo "ERROR: libjavascriptcoregtk-4.1.so.0 missing"; exit 1; }
+            export LD_LIBRARY_PATH="/opt/snapmakerslicer-vietnam/lib/orca-runtime:/opt/snapmakerslicer-vietnam/bin:/opt/snapmakerslicer-vietnam/usr/lib:/opt/snapmakerslicer-vietnam/lib:${LD_LIBRARY_PATH:-}"
+            if [ -d /opt/snapmakerslicer-vietnam/bin ]; then
+              for BIN in /opt/snapmakerslicer-vietnam/bin/*; do
+                [ -f "$BIN" ] && [ -x "$BIN" ] || continue
+                LDD_OUT="$(ldd "$BIN" 2>&1 || true)"
+                if echo "$LDD_OUT" | grep -iq "not found"; then
+                  echo "$LDD_OUT" | grep -i "not found"
+                  echo "ERROR: Missing shared libraries for $BIN"
+                  exit 1
+                fi
+              done
+            fi
+          '
+          docker rm -f smoke >/dev/null 2>&1 || true
+          docker run -d --name smoke --shm-size=2g -e PUID=1000 -e PGID=1000 -p 3000:3000 snapvn-test:latest
+          READY=0
+          for i in $(seq 1 45); do
+            if curl -sfI http://127.0.0.1:3000 >/dev/null 2>&1; then
+              READY=1
+              break
+            fi
+            sleep 1
+          done
+          if [ "$READY" -ne 1 ]; then
+            echo "ERROR: Port 3000 did not become ready within 45s"
+            docker logs smoke || true
+            docker rm -f smoke || true
+            exit 1
+          fi
+          sleep 15
+          docker exec smoke sh -c 'cat /config/snapmakerslicer.log 2>/dev/null || echo "(no log)"'
+          if ! docker exec smoke pgrep -af "/opt/snapmakerslicer-vietnam/bin/"; then
+            echo "ERROR: Native C++ binary is NOT running!"
+            docker logs smoke || true
+            docker rm -f smoke || true
+            exit 1
+          fi
+          docker rm -f smoke
+
       - name: Compute lowercase image name
         id: image
         run: |
@@ -112,10 +165,8 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
-      - name: Build and push KasmVNC Docker image
-        uses: docker/build-push-action@v6
-        with:
-          context: ./docker
-          file: ./docker/Dockerfile
-          push: true
-          tags: ${{ steps.image.outputs.name }}
+      - name: Push verified Selkies Docker image to GHCR
+        run: |
+          IMG="${{ steps.image.outputs.name }}"
+          docker tag snapvn-test:latest "$IMG"
+          docker push "$IMG"

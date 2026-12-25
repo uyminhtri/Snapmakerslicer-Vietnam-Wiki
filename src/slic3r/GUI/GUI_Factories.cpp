@@ -6,6 +6,7 @@
 #include "GUI_Factories.hpp"
 #include "GUI_ObjectList.hpp"
 #include "GUI_App.hpp"
+#include "MainFrame.hpp"
 #include "I18N.hpp"
 #include "Plater.hpp"
 #include "ObjectDataViewModel.hpp"
@@ -883,64 +884,47 @@ void MenuFactory::append_menu_item_rename(wxMenu* menu)
 
 wxMenuItem* MenuFactory::append_menu_item_fix_through_netfabb(wxMenu* menu)
 {
-    if (!is_windows10())
-        return nullptr;
+    wxMenuItem* menu_item = nullptr;
+    if (is_windows10()) {
+        menu_item = append_menu_item(menu, wxID_ANY, _L("Fix model"), "",
+            [](wxCommandEvent&) { obj_list()->fix_through_netfabb(); }, "", menu,
+            []() {return plater()->can_fix_through_netfabb(); }, plater());
+    } else {
+        menu_item = append_menu_item(menu, wxID_ANY, wxString::FromUTF8("Vá lưới Fix Model (Giữ màu)"), "",
+            [](wxCommandEvent&) {
+                if (wxGetApp().mainframe)
+                    wxGetApp().mainframe->snapvn_action_fix_model_preserve_color();
+            }, "", menu,
+            []() {
+                const Selection& sel = plater()->canvas3D()->get_selection();
+                return !sel.is_empty();
+            }, plater());
+    }
 
-    wxMenuItem* menu_item = append_menu_item(menu, wxID_ANY, _L("Fix model"), "",
-        [](wxCommandEvent&) { obj_list()->fix_through_netfabb(); }, "", menu,
-        []() {return plater()->can_fix_through_netfabb(); }, plater());
-
-    // Snapmakerslicer-Vietnam: Hollow (Giữ màu 100%) right next to Fix model
-    append_menu_item(menu, wxID_ANY, wxString::FromUTF8("Hollow (Giữ màu 100%)"), "",
+    // Snapmaker Orca VN: integrated directly in native Snapmaker Orca right-click menu
+    append_menu_item(menu, wxID_ANY, wxString::FromUTF8("Hollow rỗng (Giữ màu 100%)"), "",
         [](wxCommandEvent&) {
-            long val_tenth = wxGetNumberFromUser(
-                wxString::FromUTF8("Nhập độ dày thành Hollow (x10 mm, ví dụ 25 = 2.5mm):"),
-                wxString::FromUTF8("Độ dày (0.1mm):"),
-                wxString::FromUTF8("Hollow (Giữ màu 100%)"),
-                25, 4, 100, plater());
-            if (val_tenth < 0) return;
-            const double wall_mm = static_cast<double>(val_tenth) / 10.0;
-            Plater::TakeSnapshot snapshot(plater(), "Hollow (Preserve Color)");
-            wxBusyCursor wait;
-            std::vector<int> obj_idxs, vol_idxs;
-            obj_list()->get_selection_indexes(obj_idxs, vol_idxs);
-            size_t hollowed_count = 0;
-            for (int obj_idx : obj_idxs) {
-                if (obj_idx < 0 || obj_idx >= static_cast<int>(plater()->model().objects.size())) continue;
-                ModelObject* mo = plater()->model().objects[obj_idx];
-                const Vec3d scale = mo->instances.empty() ? Vec3d(1.0, 1.0, 1.0) : mo->instances.front()->get_scaling_factor();
-                bool changed = false;
-                if (!vol_idxs.empty()) {
-                    for (int vi : vol_idxs) {
-                        if (vi >= 0 && vi < static_cast<int>(mo->volumes.size()) &&
-                            Slic3r::SnapVN::hollow_volume_preserve_color(*mo->volumes[vi], wall_mm, scale)) {
-                            hollowed_count++;
-                            changed = true;
-                        }
-                    }
-                } else {
-                    for (ModelVolume* mv : mo->volumes) {
-                        if (mv->is_model_part() && Slic3r::SnapVN::hollow_volume_preserve_color(*mv, wall_mm, scale)) {
-                            hollowed_count++;
-                            changed = true;
-                        }
-                    }
-                }
-                if (changed) {
-                    mo->ensure_on_bed();
-                    plater()->changed_mesh(obj_idx);
-                }
-            }
-            if (hollowed_count == 0) {
-                wxMessageBox(
-                    wxString::FromUTF8("Mẫu quá mỏng so với độ dày thành Hollow đã chọn — hãy giảm độ dày xuống nhỏ hơn."),
-                    wxString::FromUTF8("Hollow (Giữ màu 100%)"), wxOK | wxICON_WARNING, plater());
-            }
+            if (wxGetApp().mainframe)
+                wxGetApp().mainframe->snapvn_action_hollow_preserve_color(true);
         }, "", menu,
         []() {
             const Selection& sel = plater()->canvas3D()->get_selection();
             return !sel.is_empty();
         }, plater());
+
+    append_menu_item(menu, wxID_ANY, wxString::FromUTF8("Chống gãy tháp đa sắc (Cone + Rib)"), "",
+        [](wxCommandEvent&) {
+            if (wxGetApp().mainframe)
+                wxGetApp().mainframe->snapvn_action_anti_break_tower();
+        }, "", menu,
+        []() { return true; }, plater());
+
+    append_menu_item(menu, wxID_ANY, wxString::FromUTF8("Chuyển đổi .3mf Bambu/Creality → U1 (Offline)"), "",
+        [](wxCommandEvent&) {
+            if (wxGetApp().mainframe)
+                wxGetApp().mainframe->snapvn_action_convert_b2o_3mf();
+        }, "", menu,
+        []() { return true; }, plater());
 
     return menu_item;
 }

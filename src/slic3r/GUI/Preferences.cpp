@@ -1171,6 +1171,7 @@ wxWindow* PreferencesDialog::create_general_page()
     // bbs supported languages
     wxLanguage supported_languages[]{
         wxLANGUAGE_ENGLISH,
+        wxLANGUAGE_VIETNAMESE,
         wxLANGUAGE_CHINESE_SIMPLIFIED,
         wxLANGUAGE_CHINESE,
         wxLANGUAGE_GERMAN,
@@ -1192,7 +1193,7 @@ wxWindow* PreferencesDialog::create_general_page()
         wxLANGUAGE_LITHUANIAN,
     };
 
-    auto translations = wxTranslations::Get()->GetAvailableTranslations(SLIC3R_APP_KEY);
+    auto translations = wxTranslations::Get()->GetAvailableTranslations("Snapmaker_Orca");
     std::vector<const wxLanguageInfo *> language_infos;
     language_infos.emplace_back(wxLocale::GetLanguageInfo(wxLANGUAGE_ENGLISH));
     for (size_t i = 0; i < translations.GetCount(); ++i) {

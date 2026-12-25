@@ -286,6 +286,14 @@ public:
     void        export_logs();
 
     void        update_ui_from_settings();
+
+    // Snapmaker Orca VN shared actions (Prepare toolbar icons, right-click menu, Gemini AI chat)
+    void        snapvn_action_convert_b2o_3mf();
+    void        snapvn_action_hollow_preserve_color(bool selected_only = false);
+    void        snapvn_action_anti_break_tower();
+    void        snapvn_action_fix_model_preserve_color();
+    void        snapvn_action_apply_ai_recommended();
+    void        snapvn_send_ai_chat_scan();
     //BBS
     void        show_sync_dialog();
     void        update_side_preset_ui();
@@ -394,7 +402,7 @@ public:
     WebViewPanel*         m_webview { nullptr };
     WebViewPanel*         m_makerworld_view { nullptr };
     WebViewPanel*         m_space_view { nullptr };
-    wxPanel*              m_ai_advisor_panel { nullptr };
+    WebViewPanel*         m_ai_advisor_view { nullptr };
     PrinterWebView*       m_printer_view{nullptr};
     wxLogWindow*          m_log_window { nullptr };
     // BBS

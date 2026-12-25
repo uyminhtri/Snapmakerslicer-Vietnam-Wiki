@@ -5,11 +5,14 @@
 #include "libslic3r/TriangleMesh.hpp"
 #include "libslic3r/Point.hpp"
 #include "libslic3r/SLA/Hollowing.hpp"
+#include <boost/filesystem.hpp>
 
 #include <algorithm>
 #include <array>
 #include <cmath>
 #include <cstdint>
+#include <cstdio>
+#include <ctime>
 #include <limits>
 #include <sstream>
 #include <string>
@@ -476,6 +479,32 @@ inline std::string answer_vietnamese_ai_question(const std::string& question, co
         oss << format_ai_mesh_report_vi(s);
     }
     return oss.str();
+}
+
+inline bool repair_volume_preserve_color(ModelVolume& mv) {
+    if (!mv.is_model_part())
+        return false;
+    try {
+        const ColorSnapshot snap = snapshot_volume_colors(mv);
+        TriangleMesh src(mv.mesh());
+        if (src.empty())
+            return false;
+        const std::string tmp_stl = (boost::filesystem::temp_directory_path() /
+            ("snapvn_repair_" + std::to_string(std::time(nullptr)) + "_" + std::to_string(reinterpret_cast<uintptr_t>(&mv)) + ".stl")).string();
+        if (!src.write_binary(tmp_stl.c_str()))
+            return false;
+        TriangleMesh repaired;
+        const bool ok = repaired.ReadSTLFile(tmp_stl.c_str(), true);
+        std::remove(tmp_stl.c_str());
+        if (!ok || repaired.empty())
+            return false;
+        mv.set_mesh(std::move(repaired));
+        if (!snap.empty())
+            restore_volume_colors(mv, snap);
+        return true;
+    } catch (...) {
+        return false;
+    }
 }
 
 inline std::string build_ai_mesh_report_json(const Model& model, const std::string& printer_name) {
