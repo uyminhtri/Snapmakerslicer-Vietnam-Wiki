@@ -24,7 +24,13 @@ Repository tích hợp sẵn workflow GitHub Actions [build-docker-web.yml](.git
 ```
 ghcr.io/uyminhtri/snapmakerslicer-vietnam:latest
 ```
-Chạy trực tiếp trên máy có Docker:
+
+### Cách nhanh nhất (không cần cài Docker — GitHub Codespaces)
+1. Mở repository trên GitHub → bấm **Code → Codespaces → Create codespace on main** (hoặc mở trực tiếp [`https://codespaces.new/uyminhtri/Snapmakerslicer-Vietnam`](https://codespaces.new/uyminhtri/Snapmakerslicer-Vietnam)).
+2. Đợi ~30–60 giây để Codespace kéo image `ghcr.io/uyminhtri/snapmakerslicer-vietnam:latest`.
+3. Tab trình duyệt cổng **3000** sẽ tự mở thẳng giao diện C++ gốc của **Snapmakerslicer-Vietnam** (nếu trình duyệt chặn popup, mở tab **Ports** → bấm biểu tượng quả cầu 🌐 ở dòng cổng `3000`).
+
+### Chạy trên máy/VPS có Docker
 ```bash
 docker compose up -d
 ```

@@ -1,0 +1,28 @@
+services:
+  snapmakerslicer-vietnam:
+    image: ghcr.io/uyminhtri/snapmakerslicer-vietnam:latest
+    shm_size: "2gb"
+    environment:
+      - PUID=1000
+      - PGID=1000
+      - TZ=Asia/Ho_Chi_Minh
+      - TITLE=Snapmakerslicer-Vietnam
+    volumes:
+      - snapvn-config:/config
+      - ..:/config/workspace:cached
+    ports:
+      - "3000:3000"
+      - "3001:3001"
+    restart: unless-stopped
+
+  devcontainer:
+    image: mcr.microsoft.com/devcontainers/base:ubuntu
+    command: sleep infinity
+    network_mode: service:snapmakerslicer-vietnam
+    depends_on:
+      - snapmakerslicer-vietnam
+    volumes:
+      - ..:/workspaces/Snapmakerslicer-Vietnam:cached
+
+volumes:
+  snapvn-config:
