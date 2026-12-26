@@ -1,43 +1,36 @@
-# Snapmakerslicer-Vietnam (Native C++ · Base: Snapmaker Orca v2.4.3)
+# Snapmaker Orca VN v2.4.3 (Native C++ · Snapmaker U1 Edition)
 
-Phiên bản **Snapmakerslicer-Vietnam** biên dịch trực tiếp từ mã nguồn C++ của **Snapmaker/OrcaSlicer v2.4.3**, giữ nguyên **100% giao diện gốc** của Snapmaker Orca, cô lập dữ liệu riêng tại `%APPDATA%\Snapmakerslicer-Vietnam`, và tích hợp sẵn các tính năng mở rộng ngay bên trong ứng dụng:
+Phiên bản **Snapmaker Orca VN** biên dịch trực tiếp từ mã nguồn C++ của **Snapmaker/OrcaSlicer v2.4.3**, giữ nguyên **giao diện Dark Mode gốc**, Việt hoá toàn bộ (kèm Wiki tiếng Việt), cô lập dữ liệu riêng tại `%APPDATA%\Snapmakerslicer-Vietnam` (không đụng bản gốc), và tích hợp sẵn loạt công cụ nâng cao cho **Snapmaker U1**.
 
-## Tính năng tích hợp trực tiếp trong C++
-1. **Tab `MakerWorld` & `Snapmaker Space` (native WebView2)**
-   - Tự động bắt link `bambustudio://`, `bambustudioopen://`, `orcaslicer://`, `snapmakerslicer://`, `snapmaker-orca://` và link `.3mf`.
-   - Hỗ trợ **Single-Instance Forwarding**: bấm **Open in Snapmaker Slicer** hoặc **Open in Bambu Studio** trên trình duyệt ngoài sẽ **chuyển tiếp thẳng vào cửa sổ đang mở** (không mở thêm cửa sổ mới).
-2. **Thuật toán chuyển đổi `.3mf` 100% Offline (`SnapVN_B2OConverter.hpp`, theo `any2orca` / `b2o.kuzuriao.com`)**
-   - Tích hợp sẵn trong **`File → Convert Bambu/Creality .3mf → U1 (Offline)...`**, tab **`Lời khuyên AI`**, và **tự động chạy** trong `Plater::load_files()` / `Plater::load_project()` cho mọi file `.3mf` ngoại.
-   - Bảo toàn **byte-for-byte `3D/Objects/*.model`** (100% `paint_color`).
-   - Xoá cache/G-code/preset cũ của Bambu Studio, dịch tâm bàn in về **Snapmaker U1 `270×270mm`**, remap `brim_type: "brim_ears"` → `"painted"`, reset `nozzle_volume_type` chuẩn 4 đầu in, ép `filament_diameter = "1.75"`, kẹp tốc độ/gia tốc theo giới hạn máy (`500 mm/s`, `10000/15000 mm/s²`), map preset hệ thống `Generic ... @U1 <nozzle> nozzle`, bù đủ 4 slot filament & tính lại `flush_volumes_matrix`.
-3. **Chống gãy tháp đa sắc (Creality Print / Cone + Rib)**
-   - Mặc định hệ thống nâng cấp: `wipe_tower_wall_type = Rib`, `prime_tower_enable_framework = true`, `prime_tower_brim_width = 10mm` (chamfer `8mm`), `wipe_tower_rib_width = 10mm`, `wipe_tower_extra_rib_length = 4mm`, `wipe_tower_cone_angle = 35°`, `wipe_tower_max_purge_speed = 60mm/s`.
-   - Nút **`Chống gãy tháp (Cone+Rib)`** 1 chạm trong tab **`Lời khuyên AI`** tự điều chỉnh theo chiều cao mẫu (`dz`).
-4. **Hollow (Giữ màu 100%) & Fix Model (Giữ màu)** (`SnapVN_ColorStore.hpp`)
-   - **Hollow** chạy nhân **OpenVDB SDF gốc (`Slic3r::sla::generate_interior`)** theo **mm thực tế (World-Space)** với `adaptive_quality` chống treo/OOM và khôi phục `mmu_segmentation_facets` **chỉ theo đúng index vỏ ngoài `0 .. num_tris - 1`**.
-   - **Fix Model** (`fix_through_netfabb()`) chụp snapshot `mmu_segmentation_facets` trước khi sửa và chiếu lại theo chữ ký đỉnh + tâm/pháp tuyến sau khi sửa.
-5. **Tab `Lời khuyên AI`**
-   - Quét lưới trực tiếp từ `Plater::model()` (kích thước, tam giác, `badEdges`, overhang `>45°/>60°`, điểm sẵn sàng `/100`), áp dụng cài đặt gợi ý 1 chạm và hỏi đáp tiếng Việt Offline.
+## Tải bộ cài đặt Windows x64 (`.exe`)
+👉 **[Tải Snapmaker-Orca-VN-v2.4.3-Setup-x64.exe (145.1 MB)](https://github.com/uyminhtri/Snapmakerslicer-Vietnam-Wiki/releases/download/v2.4.3-vn/Snapmaker-Orca-VN-v2.4.3-Setup-x64.exe)**
 
-## Chạy trên trình duyệt Web (Docker + KasmVNC)
-Repository tích hợp sẵn workflow GitHub Actions [build-docker-web.yml](.github/workflows/build-docker-web.yml) tự động biên dịch bản **C++ Linux gốc** của Snapmakerslicer-Vietnam, đóng gói vào Docker image **KasmVNC** và đẩy lên GHCR tại:
-```
-ghcr.io/uyminhtri/snapmakerslicer-vietnam:latest
-```
+- Hoặc xem tất cả phiên bản tại trang **[Releases](https://github.com/uyminhtri/Snapmakerslicer-Vietnam-Wiki/releases/tag/v2.4.3-vn)**.
+- Bộ cài **Inno Setup 6** tự tạo shortcut Desktop/Start Menu với `--datadir "%APPDATA%\Snapmakerslicer-Vietnam"` và tuỳ chọn đăng ký mở nhanh từ web (`bambustudio://`, `bambustudioopen://`, `orcaslicer://`, `snapmakerorca://`).
 
-### Cách nhanh nhất (không cần cài Docker — GitHub Codespaces)
-1. Mở repository trên GitHub → bấm **Code → Codespaces → Create codespace on main** (hoặc mở trực tiếp [`https://codespaces.new/uyminhtri/Snapmakerslicer-Vietnam`](https://codespaces.new/uyminhtri/Snapmakerslicer-Vietnam)).
-2. Đợi ~30–60 giây để Codespace kéo image `ghcr.io/uyminhtri/snapmakerslicer-vietnam:latest`.
-3. Tab trình duyệt cổng **3000** sẽ tự mở thẳng giao diện C++ gốc của **Snapmakerslicer-Vietnam** (nếu trình duyệt chặn popup, mở tab **Ports** → bấm biểu tượng quả cầu 🌐 ở dòng cổng `3000`).
+## Tính năng mới trong v2.4.3-vn
+1. **Giao diện Dark Mode Tiếng Việt đầy đủ (`4,712` chuỗi) + Wiki tiếng Việt**
+   - Mặc định mở bằng tiếng Việt (`vi_VN`), khôi phục màu Dark Mode gốc sắc nét dễ nhìn.
+   - Bấm link Wiki trong setting tự động mở bản dịch tiếng Việt.
+2. **Trợ lý AI mini Offline (`SnapVN-3DPrint-Mini v1.0`)**
+   - Mô hình neural TF-IDF Softmax (`35` intent in 3D, `448` mẫu huấn luyện, `2,188` đặc trưng) chạy `< 2ms` trực tiếp trong tab **Trợ lý AI** (giao diện dark mode phong cách Gemini).
+   - Hỗ trợ tiếng Việt có dấu / không dấu / tiếng Anh, phối hợp đa ý định (multi-intent), ghi nhớ ngữ cảnh vật liệu & đầu phun, và gắn dữ liệu quét mẫu 3D trực tiếp.
+3. **Bộ chuyển đổi `.3mf` 100% Offline (`SnapVN_B2OConverter.hpp` + `SnapVN_B2ODialog.hpp`)**
+   - Tự phát hiện file `.3mf` từ **Bambu Studio, Creality Print, Anycubic, PrusaSlicer** và mở hộp thoại tuỳ chọn trước khi nạp vào **Snapmaker U1**.
+   - Giữ nguyên toàn bộ setting in (`from = "project"` + `different_settings_to_system`), đồng bộ `nozzle_diameter` cho cả 4 đầu in, tự loại bỏ khoá lỗi `solid_infill_filament: 0`, căn giữa bàn `270×270 mm`, bảo toàn `paint_color`.
+4. **Thanh kéo xem từng lớp Layer + Mặt cắt ngang phẳng ngay trong tab `Prepare`**
+   - Tích hợp `IMSlider` gốc của Preview ngay trong tab **Prepare**, tự vẽ mặt cắt ngang màu xanh ngọc phẳng khớp chính xác với mô hình (dùng `slice_mesh_ex` + depth test + cập nhật theo vị trí/scale mẫu).
+5. **Hollow, Cắt mẫu (Cut) & Autofix / Fix Model — Giữ màu đã tô**
+   - **Hollow (OpenVDB SDF)**: độ dày thành theo mm thực tế, giữ 100% màu vỏ ngoài.
+   - **Cut & Autofix (`SnapVNTriangleSelector`)**: trích xuất tam giác con hình học bằng `FacetsAnnotation::get_facets()`, tự chia nhỏ lại tam giác bị cắt/remesh để giữ đúng từng dải màu (kể cả trên khối ít tam giác).
+   - **Windows 3D Printing SDK (Netfabb) thật**: đã bật `HAS_WIN10SDK` và tích hợp chế độ chạy nền không dùng `ProgressDialog` (`fix_model_by_win10_sdk_silent`) để vá sạch cạnh không đa tạp mà không bị tự hủy.
+6. **Tối ưu Profile Snapmaker U1**
+   - **Adaptive Bed Mesh**: `BED_MESH_CALIBRATE ADAPTIVE=1 ADAPTIVE_MARGIN=5` cho cả 4 cỡ đầu phun (`0.2 / 0.4 / 0.6 / 0.8`).
+   - **Chống gãy tháp đa sắc (Creality / Cone + Rib + Brim chamfer)** mặc định & nút 1 chạm trong tab Trợ lý AI.
+   - **Overhang cao**: tối ưu tốc độ `50 / 30 / 20 / 10 mm/s`, `overhang_reverse`, `extra_perimeters_on_overhangs`, quạt `100%` và `Tree(auto)` support.
+7. **Tab `MakerWorld` & `Snapmaker Space` (WebView2)**
+   - Hỗ trợ **Single-Instance Forwarding**: bấm mở từ trình duyệt ngoài tự nạp thẳng vào cửa sổ đang mở.
 
-### Chạy trên máy/VPS có Docker
-```bash
-docker compose up -d
-```
-Sau đó mở trình duyệt tại `http://localhost:3000` (hoặc `https://localhost:3001`) để dùng **đúng giao diện C++ Snapmakerslicer-Vietnam gốc** ngay trên web.
-
-## Tải bản cài đặt Windows x64
-Vào mục **Releases** của repository này để tải `Snapmakerslicer-Vietnam-v2.4.3-Windows-x64.zip`, giải nén và chạy `snapmaker-orca.exe` với tham số:
-```bat
-snapmaker-orca.exe --datadir "%APPDATA%\Snapmakerslicer-Vietnam"
-```
+## Yêu cầu hệ thống
+- Windows 10 / 11 (64-bit)
+- Microsoft Edge WebView2 Runtime (thường có sẵn trên Windows 10/11)

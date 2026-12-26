@@ -6,66 +6,67 @@ static bool gDarkMode = false;
 static bool operator<(wxColour const &l, wxColour const &r) { return l.GetRGBA() < r.GetRGBA(); }
 
 static std::map<wxColour, wxColour> gDarkColors{
-    // Metallic Silver / Titanium Slate theme (replaces pitch-black Dark Mode)
-    // Every dark-column hex value MUST remain unique so revert() has no collisions.
-    {"#009688", "#00897B"}, // rgb(0, 150, 136)    ORCA accent teal
-    {"#1F8EEA", "#2778D2"}, // rgb(31, 142, 234)   Highlight blue
+    {"#009688", "#00675b"}, // rgb(0, 150, 136)    ORCA color
+    {"#1F8EEA", "#2778D2"}, // rgb(31, 142, 234)   ???
     {"#FF6F00", "#D15B00"}, // rgb(255, 111, 0)    Secondary color
-    {"#D01B1B", "#BB2A3A"}, // rgb(208, 27, 27)    Error red
-    {"#262E30", "#F2F4F7"}, // rgb(38, 46, 48)     Button text color | Input Text Color
-    {"#DFDFDF", "#808A96"}, // rgb(223, 223, 223)  Button Background color
-    {"#D4D4D4", "#8F99A5"}, // rgb(212, 212, 212)  Button Background color on Hover
-    {"#6B6A6A", "#CBD2DA"}, // rgb(107, 107, 106)  Button Dimmed text
-    {"#6B6B6A", "#D2D8E0"}, // rgb(107, 107, 106)  Input box side text
-    {"#2C2C2E", "#D6DCE3"}, // rgb(44, 44, 46)     Secondary light text
-    {"#6B6B6B", "#BAC2CC"}, // rgb(107, 107, 107)  Disabled Text
-    {"#ACACAC", "#A9B2BD"}, // rgb(172, 172, 172)  Disabled Text on boxes | Dimmed Elements
-    {"#EEEEEE", "#8B95A1"}, // rgb(238, 238, 238)  Separator Line | Title Line Color
-    {"#E8E8E8", "#818B97"}, // rgb(232, 232, 232)  Soft panel fill
-    {"#323A3D", "#E9EDF2"}, // rgb(50, 58, 61)     Softer text color
-    {"#FFFFFF", "#6E7782"}, // rgb(255, 255, 255)  Window background
-    {"#F8F8F8", "#76808C"}, // rgb(248, 248, 248)  Sidebar > Titlebar > Gradient Top
-    {"#F1F1F1", "#727C88"}, // rgb(241, 241, 241)  Sidebar > Titlebar > Gradient Bottom
-    {"#3B4446", "#7C8692"}, // rgb(59, 68, 70)     Top Bar / Main tab bar bg color
-    {"#CECECE", "#89939F"}, // rgb(206, 206, 206)  Sidebar wxPanel bg
-    {"#DBFDD5", "#7F8A94"}, // rgb(219, 253, 213)  Legacy combo box fill
+    {"#D01B1B", "#BB2A3A"}, // rgb(208, 27, 27)    ???
+    {"#262E30", "#EFEFF0"}, // rgb(38, 46, 48)     Button text color | Input Text Color
+    {"#DFDFDF", "#3E3E45"}, // rgb(223, 223, 223)  Button Background color
+    {"#D4D4D4", "#4D4D54"}, // rgb(212, 212, 212)  Button Background color on Hover
+    {"#6B6A6A", "#909090"}, // rgb(107, 107, 106)  Button Dimmed text
+    {"#6B6B6A", "#B3B3B5"}, // rgb(107, 107, 106)  Input box side text
+    {"#2C2C2E", "#B3B3B4"}, // rgb(44, 44, 46)     ???
+    {"#6B6B6B", "#818183"}, // rgb(107, 107, 107)  Disabled Text
+    {"#ACACAC", "#65656A"}, // rgb(172, 172, 172)  Disabled Text on boxes | Dimmed Elements
+    {"#EEEEEE", "#4C4C55"}, // rgb(238, 238, 238)  Separator Line | Title Line Color
+    {"#E8E8E8", "#3E3E45"}, // rgb(232, 232, 232)  ???
+    {"#323A3D", "#E5E5E4"}, // rgb(50, 58, 61)     Softer text color
+    {"#FFFFFF", "#2D2D31"}, // rgb(255, 255, 255)  Window background
+    {"#F8F8F8", "#36363C"}, // rgb(248, 248, 248)  Sidebar > Titlebar > Gradient Top | BBL monitor page titlebar bg
+    {"#F1F1F1", "#36363B"}, // rgb(241, 241, 241)  Sidebar > Titlebar > Gradient Bottom
+    {"#3B4446", "#2D2D30"}, // rgb(59, 68, 78)     Top Bar / Main tab bar bg color
+    {"#CECECE", "#54545B"}, // rgb(206, 206, 206)  Sidebar wxPanel bg | 
+    {"#DBFDD5", "#3B3B40"}, // rgb(219, 253, 213)  Not Used anymore // Was used for BBS combo boxes etc
     {"#000000", "#FFFFFE"}, // rgb(0, 0, 0)        Mostly Text color wxBlack
-    {"#F4F4F4", "#78828E"}, // rgb(244, 244, 244)  Subtle surface
-    {"#DBDBDB", "#96A0AC"}, // rgb(219, 219, 219)  Input/Combo Box Border Color
-    {"#EDFAF2", "#667D7B"}, // rgb(229, 240, 238)  Legacy focused fill
-    {"#323A3C", "#EEF1F5"}, // rgb(50, 58, 60)     Text color used on search list
-    {"#303A3C", "#EAEEF2"}, // rgb(48, 58, 60)     Object Table > Column header text color
-    {"#FEFFFF", "#67707B"}, // rgb(254, 255, 255)  Side Tabbar bg
-    {"#A6A9AA", "#7B848E"}, // rgb(166, 169, 170)  Separator color
-    {"#363636", "#D8DDE4"}, // rgb(54, 54, 54)     Sidebar > Parameter Label/Title color
-    {"#F0F0F1", "#6B7480"}, // rgb(240, 240, 241)  Disabled element background
-    {"#9E9E9E", "#9AA3AE"}, // rgb(158, 158, 158)  Mid neutral
-    {"#D7E8DE", "#5C726C"}, // rgb(215, 232, 222)  Legacy BBS
-    {"#2B3436", "#CFD5DC"}, // rgb(43, 52, 54)     Icon base tint
+    {"#F4F4F4", "#36363D"}, // rgb(244, 244, 244)  ???
+    {"#DBDBDB", "#4A4A51"}, // rgb(219, 219, 219)  Input/Combo Box Border Color
+    {"#EDFAF2", "#283232"}, // rgb(229, 240, 238)  Not Used anymore // Was used for BBS Combo / Dropdown focused background color
+    {"#323A3C", "#E5E5E6"}, // rgb(50, 58, 60)     Text color used on search list | 
+    {"#303A3C", "#E5E5E5"}, // rgb(48, 58, 60)     Object Table > Column header text color | StaticBox Border Color
+    {"#FEFFFF", "#242428"}, // rgb(254, 255, 255)  Side Tabbar bg | 
+    {"#A6A9AA", "#2D2D29"}, // rgb(166, 169, 170)  Seperator color
+    {"#363636", "#B2B3B5"}, // rgb(54, 54, 54)     Sidebar > Parameter Label/Title color | Sidebar tab text | Create Filament window text
+    {"#F0F0F1", "#333337"}, // rgb(240, 240, 241)  Disabled element background // ORCA Used better background color for dark mode
+    {"#9E9E9E", "#53545A"}, // rgb(158, 158, 158)  ???
+    {"#D7E8DE", "#1F2B27"}, // rgb(215, 232, 222)  Not Used anymore // Leftover from BBS
+    {"#2B3436", "#808080"}, // rgb(43, 52, 54)     Not Used anymore // Leftover from BBS. Was used as main fill color of icons
     {"#ABABAB", "#ABABAB"},
-    {"#D9D9D9", "#646D78"}, // rgb(217, 217, 217)  Sidebar > Toggle button track color
+    {"#D9D9D9", "#2D2D32"}, // rgb(217, 217, 217)  Sidebar > Toggle button track color
+    //{"#F0F0F0", "#4C4C54"},
     // ORCA
-    {"#BFE1DE", "#567E7B"}, // rgb(191, 225, 222)  Dropdown checked item bg
-    {"#E5F0EE", "#637C7A"}, // rgb(229, 240, 238)  Combo / Dropdown focused bg
-    // MixedFilamentDialog silver theme
-    {"#F8F7F7", "#707985"}, // rgb(248, 247, 247)  Dialog / scrolled content bg
-    {"#F0F0F0", "#838D99"}, // rgb(240, 240, 240)  Card borders, dividers
-    {"#F3F4F6", "#7D8793"}, // rgb(243, 244, 246)  Internal card dividers
-    {"#242424", "#F0F3F6"}, // rgb(36, 36, 36)     Primary text
-    {"#4A4A4A", "#DCE1E7"}, // rgb(74, 74, 74)     Secondary text
-    {"#8F8F8F", "#C7CED6"}, // rgb(143, 143, 143)  Label text
-    {"#EBEBEB", "#87919D"}, // rgb(235, 235, 235)  Slider track bg
-    {"#FDE8E8", "#7A4F4F"}, // rgb(253, 232, 232)  Error banner bg
-    {"#D32F2F", "#FF8A80"}, // rgb(211, 47, 47)    Error text
-    {"#FFF3EB", "#7D624C"}, // rgb(255, 243, 235)  Warning banner bg
-    {"#FF842D", "#FFB74D"}, // rgb(255, 132, 45)   Warning text
-    {"#B4B4B4", "#9CA6B2"}, // rgb(180, 180, 180)  Preview/strip border
-    {"#E7E7E7", "#858F9B"}, // rgb(231, 231, 231)  MixedFilament preview panel bg
-    {"#D1D5DC", "#929CA8"}, // rgb(209, 213, 220)  Cancel button border
-    {"#FF0000", "#FF6E6E"}, // rgb(255, 0, 0)      Hex input error border
-    {"#019687", "#008375"}, // rgb(1, 150, 135)    Confirm button bg
-    {"#26A69A", "#008B7D"}, // rgb(38, 166, 154)   Default target/match color
-    {"#FEFEFE", "#FEFEFE"}, // rgb(254, 254, 254)  Near-white text
+    {"#BFE1DE", "#223C3C"}, // rgb(191, 225, 222)  Dropdown checked item background color > ORCA color with %25 opacity
+    {"#E5F0EE", "#283232"}, // rgb(229, 240, 238)  Combo / Dropdown focused background color > ORCA color with %10 opacity
+    // MixedFilamentDialog dark mode
+    {"#F8F7F7", "#2A2A2E"}, // rgb(248, 247, 247)  Dialog / scrolled content background
+    {"#F0F0F0", "#3F3F46"}, // rgb(240, 240, 240)  Card borders, dividers
+    {"#F3F4F6", "#3A3A3F"}, // rgb(243, 244, 246)  Internal card dividers
+    {"#242424", "#E4E4E7"}, // rgb(36, 36, 36)    Primary text (hex input, cancel btn)
+    {"#4A4A4A", "#A1A1AA"}, // rgb(74, 74, 74)    Secondary text (segmented btns)
+    {"#8F8F8F", "#8A8A95"}, // rgb(143, 143, 143) Label text (Hex:, Preview, percentages)
+    {"#EBEBEB", "#45454B"}, // rgb(235, 235, 235)  Slider track background
+    {"#FDE8E8", "#4D2020"}, // rgb(253, 232, 232)  Error banner background
+    {"#D32F2F", "#EF5350"}, // rgb(211, 47, 47)    Error text
+    {"#FFF3EB", "#452A1A"}, // rgb(255, 243, 235)  Warning banner background
+    {"#FF842D", "#FF9F43"}, // rgb(255, 132, 45)   Warning text
+    {"#B4B4B4", "#73737D"}, // rgb(180, 180, 180)  Preview/strip border
+    {"#E7E7E7", "#54545B"}, // rgb(231, 231, 231)  MixedFilament preview panel background
+    // NOTE: removed {"#939393","#000000"} — its dark value #000000 collided with
+    // {"#000000","#FFFFFE"} in revert()'s reverse map and broke lightModeColorFor(#000000).
+    {"#D1D5DC", "#52525B"}, // rgb(209, 213, 220)  Cancel button border
+    {"#FF0000", "#FF5252"}, // rgb(255, 0, 0)      Hex input error border
+    {"#019687", "#00675B"}, // rgb(1, 150, 135)    Confirm button bg (near #009688)
+    {"#26A69A", "#00675B"}, // rgb(38, 166, 154)   Default target/match color
+    {"#FEFEFE", "#FEFEFE"}, // rgb(254, 254, 254)   Near-white text (segment btn selected, confirm btn)
 };
 
 std::tuple<double, double, double> StateColor::GetLAB(const wxColour& color) {

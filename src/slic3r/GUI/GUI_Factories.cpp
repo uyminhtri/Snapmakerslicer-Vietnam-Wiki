@@ -884,47 +884,12 @@ void MenuFactory::append_menu_item_rename(wxMenu* menu)
 
 wxMenuItem* MenuFactory::append_menu_item_fix_through_netfabb(wxMenu* menu)
 {
-    wxMenuItem* menu_item = nullptr;
-    if (is_windows10()) {
-        menu_item = append_menu_item(menu, wxID_ANY, _L("Fix model"), "",
-            [](wxCommandEvent&) { obj_list()->fix_through_netfabb(); }, "", menu,
-            []() {return plater()->can_fix_through_netfabb(); }, plater());
-    } else {
-        menu_item = append_menu_item(menu, wxID_ANY, wxString::FromUTF8("Vá lưới Fix Model (Giữ màu)"), "",
-            [](wxCommandEvent&) {
-                if (wxGetApp().mainframe)
-                    wxGetApp().mainframe->snapvn_action_fix_model_preserve_color();
-            }, "", menu,
-            []() {
-                const Selection& sel = plater()->canvas3D()->get_selection();
-                return !sel.is_empty();
-            }, plater());
-    }
+    if (!is_windows10())
+        return nullptr;
 
-    // Snapmaker Orca VN: integrated directly in native Snapmaker Orca right-click menu
-    append_menu_item(menu, wxID_ANY, wxString::FromUTF8("Hollow rỗng (Giữ màu 100%)"), "",
-        [](wxCommandEvent&) {
-            if (wxGetApp().mainframe)
-                wxGetApp().mainframe->snapvn_action_hollow_preserve_color(true);
-        }, "", menu,
-        []() {
-            const Selection& sel = plater()->canvas3D()->get_selection();
-            return !sel.is_empty();
-        }, plater());
-
-    append_menu_item(menu, wxID_ANY, wxString::FromUTF8("Chống gãy tháp đa sắc (Cone + Rib)"), "",
-        [](wxCommandEvent&) {
-            if (wxGetApp().mainframe)
-                wxGetApp().mainframe->snapvn_action_anti_break_tower();
-        }, "", menu,
-        []() { return true; }, plater());
-
-    append_menu_item(menu, wxID_ANY, wxString::FromUTF8("Chuyển đổi .3mf Bambu/Creality → U1 (Offline)"), "",
-        [](wxCommandEvent&) {
-            if (wxGetApp().mainframe)
-                wxGetApp().mainframe->snapvn_action_convert_b2o_3mf();
-        }, "", menu,
-        []() { return true; }, plater());
+    wxMenuItem* menu_item = append_menu_item(menu, wxID_ANY, _L("Fix model"), "",
+        [](wxCommandEvent&) { obj_list()->fix_through_netfabb(); }, "", menu,
+        []() {return plater()->can_fix_through_netfabb(); }, plater());
 
     return menu_item;
 }

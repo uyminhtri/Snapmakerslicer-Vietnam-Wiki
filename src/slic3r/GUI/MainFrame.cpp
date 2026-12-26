@@ -27,6 +27,7 @@
 #include "libslic3r/PresetBundle.hpp"
 #include "libslic3r/Utils.hpp"
 #include "libslic3r/Zipper.hpp"
+#include "slic3r/Utils/FixModelByWin10.hpp"
 
 #include "Tab.hpp"
 #include "ProgressStatusBar.hpp"
@@ -74,6 +75,7 @@
 #include "DailyTips.hpp"
 #include "SnapVN_ColorStore.hpp"
 #include "SnapVN_B2OConverter.hpp"
+#include "SnapVN_B2ODialog.hpp"
 #include <wx/numdlg.h>
 #include <wx/filedlg.h>
 #include <wx/webview.h>
@@ -1349,24 +1351,33 @@ void MainFrame::init_tabpanel() {
 #endif
                     const int rc = std::system(cmd.c_str());
                     if (rc == 0 && boost::filesystem::exists(temp_raw) && boost::filesystem::file_size(temp_raw) > 128) {
-                        Slic3r::SnapVN::B2OReport report;
-                        const bool ok = Slic3r::SnapVN::convert_b2o_to_u1_3mf(temp_raw, temp_u1, report);
-                        const std::string load_path = ok ? temp_u1 : temp_raw;
-                        CallAfter([this, load_path, report, ok]() {
-                            if (m_plater) {
-                                wxArrayString files;
-                                files.Add(from_u8(load_path));
-                                m_plater->load_files(files);
-                                select_tab(TabPosition::tp3DEditor);
-                                if (ok && report.converted && !report.already_u1 && m_plater->get_notification_manager()) {
-                                    m_plater->get_notification_manager()->push_notification(
-                                        NotificationType::CustomNotification,
-                                        NotificationManager::NotificationLevel::PrintInfoNotificationLevel,
-                                        "Snapmaker Orca VN: Đã tự chuyển " + report.detected_source +
-                                        " → " + report.target_printer_preset +
-                                        " (giữ " + std::to_string(report.preserved_paint_tags) + " paint_color, xoá " +
-                                        std::to_string(report.dropped_files) + " file cache cũ).");
+                        CallAfter([this, temp_raw, temp_u1]() {
+                            if (!m_plater) return;
+                            std::string load_path = temp_raw;
+                            Slic3r::SnapVN::B2OReport report;
+                            bool ok = false;
+                            if (Slic3r::SnapVN::is_foreign_3mf_needing_b2o(temp_raw)) {
+                                Slic3r::SnapVN::B2OOptions opts;
+                                const int choice = Slic3r::SnapVN::show_b2o_convert_dialog(this, temp_raw, opts);
+                                if (choice == wxID_CANCEL)
+                                    return;
+                                if (choice == wxID_OK) {
+                                    ok = Slic3r::SnapVN::convert_b2o_to_u1_3mf(temp_raw, temp_u1, report, opts);
+                                    if (ok) load_path = temp_u1;
                                 }
+                            }
+                            wxArrayString files;
+                            files.Add(from_u8(load_path));
+                            m_plater->load_files(files);
+                            select_tab(TabPosition::tp3DEditor);
+                            if (ok && report.converted && !report.already_u1 && m_plater->get_notification_manager()) {
+                                m_plater->get_notification_manager()->push_notification(
+                                    NotificationType::CustomNotification,
+                                    NotificationManager::NotificationLevel::PrintInfoNotificationLevel,
+                                    "Snapmaker Orca VN: Đã tự chuyển Offline " + report.detected_source +
+                                    " → " + report.target_printer_preset +
+                                    " (giữ " + std::to_string(report.preserved_paint_tags) + " paint_color, xoá " +
+                                    std::to_string(report.dropped_files) + " file cache cũ).");
                             }
                         });
                     }
@@ -3288,7 +3299,7 @@ void MainFrame::init_menubar_as_editor()
     // help
     append_menu_item(m_topbar->GetCalibMenu(), wxID_ANY, _L("Tutorial"), _L("Calibration help"),
         [this](wxCommandEvent&) {
-            std::string url = "https://github.com/SoftFever/OrcaSlicer/wiki/Calibration";
+            std::string url = "https://github.com/uyminhtri/Snapmakerslicer-Vietnam-Wiki/wiki/Calibration";
             if (const std::string country_code = wxGetApp().app_config->get_country_code(); country_code == "CN") {
                 // Use gitee mirror for China users
                 url = "https://gitee.com/n0isyfox/orca-slicer-docs/wikis/%E6%A0%A1%E5%87%86/%E6%89%93%E5%8D%B0%E5%8F%82%E6%95%B0%E6%A0%A1%E5%87%86";
@@ -3408,7 +3419,7 @@ void MainFrame::init_menubar_as_editor()
         [this]() {return m_plater->is_view3D_shown();; }, this);
     // help
     append_menu_item(calib_menu, wxID_ANY, _L("Tutorial"), _L("Calibration help"),
-        [this](wxCommandEvent&) { wxLaunchDefaultBrowser("https://github.com/SoftFever/OrcaSlicer/wiki/Calibration", wxBROWSER_NEW_WINDOW); }, "", nullptr,
+        [this](wxCommandEvent&) { wxLaunchDefaultBrowser("https://github.com/uyminhtri/Snapmakerslicer-Vietnam-Wiki/wiki/Calibration", wxBROWSER_NEW_WINDOW); }, "", nullptr,
         [this]() {return m_plater->is_view3D_shown();; }, this);
 
     m_menubar->Append(calib_menu,wxString::Format("&%s", _L("Calibration")));
@@ -4351,11 +4362,25 @@ void MainFrame::snapvn_action_convert_b2o_3mf()
         return;
 
     const std::string in_path = into_u8(dlg.GetPath());
+    Slic3r::SnapVN::B2OOptions opts;
+    const int choice = Slic3r::SnapVN::show_b2o_convert_dialog(this, in_path, opts);
+    if (choice == wxID_CANCEL)
+        return;
+    if (choice == wxID_NO) {
+        if (m_plater) {
+            wxArrayString files;
+            files.Add(from_u8(in_path));
+            m_plater->load_files(files);
+            select_tab(TabPosition::tp3DEditor);
+        }
+        return;
+    }
+
     boost::filesystem::path p(in_path);
     const std::string out_path = (p.parent_path() / (p.stem().string() + "_U1.3mf")).string();
 
     Slic3r::SnapVN::B2OReport report;
-    if (!Slic3r::SnapVN::convert_b2o_to_u1_3mf(in_path, out_path, report)) {
+    if (!Slic3r::SnapVN::convert_b2o_to_u1_3mf(in_path, out_path, report, opts)) {
         wxMessageBox(wxString::FromUTF8("Lỗi convert offline: " + report.error),
             wxString::FromUTF8("Snapmaker Orca VN — B2O Offline"), wxOK | wxICON_ERROR, this);
         return;
@@ -4395,7 +4420,7 @@ void MainFrame::snapvn_action_hollow_preserve_color(bool selected_only)
     wxBusyCursor wait;
 
     std::vector<int> obj_idxs, vol_idxs;
-    if (selected_only && wxGetApp().obj_list()) {
+    if (wxGetApp().obj_list()) {
         wxGetApp().obj_list()->get_selection_indexes(obj_idxs, vol_idxs);
     }
     if (obj_idxs.empty()) {
@@ -4427,12 +4452,14 @@ void MainFrame::snapvn_action_hollow_preserve_color(bool selected_only)
             }
         }
         if (changed) {
+            mo->invalidate_bounding_box();
             mo->ensure_on_bed();
             m_plater->changed_mesh(obj_idx);
         }
     }
 
     if (hollowed_count > 0) {
+        m_plater->update();
         if (m_plater->get_notification_manager()) {
             m_plater->get_notification_manager()->push_notification(
                 NotificationType::CustomNotification,
@@ -4489,15 +4516,6 @@ void MainFrame::snapvn_action_fix_model_preserve_color()
     if (!m_plater || m_plater->model().objects.empty())
         return;
 
-#ifdef _WIN32
-    if (wxGetApp().obj_list() && m_plater->can_fix_through_netfabb()) {
-        wxGetApp().obj_list()->fix_through_netfabb();
-        return;
-    }
-#endif
-
-    Plater::TakeSnapshot snapshot(m_plater, "Fix Model (Preserve Color)");
-    wxBusyCursor wait;
     std::vector<int> obj_idxs, vol_idxs;
     if (wxGetApp().obj_list())
         wxGetApp().obj_list()->get_selection_indexes(obj_idxs, vol_idxs);
@@ -4506,27 +4524,102 @@ void MainFrame::snapvn_action_fix_model_preserve_color()
             obj_idxs.push_back(static_cast<int>(oi));
     }
 
-    size_t repaired_count = 0;
+    auto count_open_edges = [this](const std::vector<int>& idxs) -> size_t {
+        size_t total = 0;
+        for (int obj_idx : idxs) {
+            if (obj_idx < 0 || obj_idx >= static_cast<int>(m_plater->model().objects.size()))
+                continue;
+            const ModelObject* mo = m_plater->model().objects[obj_idx];
+            if (!mo) continue;
+            for (const ModelVolume* mv : mo->volumes) {
+                if (mv && mv->is_model_part() && !mv->mesh().empty())
+                    total += static_cast<size_t>(its_num_open_edges(mv->mesh().its));
+            }
+        }
+        return total;
+    };
+
+    const size_t before_errors = count_open_edges(obj_idxs);
+    if (before_errors == 0) {
+        if (m_plater->get_notification_manager()) {
+            m_plater->get_notification_manager()->push_notification(
+                NotificationType::CustomNotification,
+                NotificationManager::NotificationLevel::PrintInfoNotificationLevel,
+                "Snapmaker Orca VN: Mô hình đã kín lưới (0 lỗi non-manifold) — giữ nguyên 100% màu đã tô!");
+        }
+        return;
+    }
+
+    Plater::TakeSnapshot snapshot(m_plater, "Fix Model (Preserve Color)");
+    wxBusyCursor wait;
+
+    std::string last_err;
+    bool any_changed = false;
     for (int obj_idx : obj_idxs) {
         if (obj_idx < 0 || obj_idx >= static_cast<int>(m_plater->model().objects.size()))
             continue;
         ModelObject* mo = m_plater->model().objects[obj_idx];
-        bool changed = false;
-        for (ModelVolume* mv : mo->volumes) {
-            if (mv->is_model_part() && Slic3r::SnapVN::repair_volume_preserve_color(*mv)) {
-                repaired_count++;
-                changed = true;
+        if (!mo) continue;
+
+        // Snapshot all painted model parts before repairing
+        std::vector<std::pair<size_t, Slic3r::SnapVN::ColorSnapshot>> color_backups;
+        for (size_t vi = 0; vi < mo->volumes.size(); ++vi) {
+            if (mo->volumes[vi] && mo->volumes[vi]->is_model_part()) {
+                auto snap = Slic3r::SnapVN::snapshot_volume_colors(*mo->volumes[vi]);
+                if (!snap.empty())
+                    color_backups.emplace_back(vi, std::move(snap));
             }
         }
-        if (changed)
-            m_plater->changed_mesh(obj_idx);
+
+        m_plater->clear_before_change_mesh(obj_idx);
+
+        bool repaired_ok = false;
+#ifdef HAS_WIN10SDK
+        if (is_windows10()) {
+            std::string win10_err;
+            repaired_ok = fix_model_by_win10_sdk_silent(*mo, -1, win10_err);
+            if (!repaired_ok && !win10_err.empty())
+                last_err = win10_err;
+        }
+#endif
+        if (!repaired_ok) {
+            for (ModelVolume* mv : mo->volumes) {
+                if (mv && mv->is_model_part() && Slic3r::SnapVN::repair_volume_preserve_color(*mv))
+                    repaired_ok = true;
+            }
+        }
+
+        // Always restore painted colors after repair
+        for (const auto& entry : color_backups) {
+            if (entry.first < mo->volumes.size() && mo->volumes[entry.first])
+                Slic3r::SnapVN::restore_volume_colors(*mo->volumes[entry.first], entry.second);
+        }
+
+        mo->ensure_on_bed();
+        mo->invalidate_bounding_box();
+        m_plater->changed_mesh(obj_idx);
+        if (wxGetApp().obj_list())
+            wxGetApp().obj_list()->update_info_items(obj_idx);
+        any_changed = true;
     }
 
-    if (repaired_count > 0 && m_plater->get_notification_manager()) {
+    if (any_changed)
+        m_plater->update();
+
+    const size_t after_errors = count_open_edges(obj_idxs);
+    if (m_plater->get_notification_manager()) {
+        std::string note;
+        if (after_errors == 0) {
+            note = "Snapmaker Orca VN: Đã vá sạch " + std::to_string(before_errors) + " → 0 cạnh lỗi (giữ nguyên màu đã tô)!";
+        } else if (after_errors < before_errors) {
+            note = "Snapmaker Orca VN: Đã giảm lỗi từ " + std::to_string(before_errors) + " → " + std::to_string(after_errors) + " cạnh không đa tạp (giữ nguyên màu đã tô)!";
+        } else {
+            note = "Snapmaker Orca VN: Đã chạy vá lưới nhưng vẫn còn " + std::to_string(after_errors) + " cạnh không đa tạp" + (last_err.empty() ? "." : (" (" + last_err + ")"));
+        }
         m_plater->get_notification_manager()->push_notification(
             NotificationType::CustomNotification,
             NotificationManager::NotificationLevel::PrintInfoNotificationLevel,
-            "Snapmaker Orca VN: Đã vá lưới Fix Model cho " + std::to_string(repaired_count) + " phần tử (giữ nguyên màu painted)!");
+            note);
     }
 }
 

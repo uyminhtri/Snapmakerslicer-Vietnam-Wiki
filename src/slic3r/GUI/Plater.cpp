@@ -91,6 +91,7 @@
 #include "libslic3r/Model.hpp"
 #include "libslic3r/SLA/Hollowing.hpp"
 #include "SnapVN_B2OConverter.hpp"
+#include "SnapVN_B2ODialog.hpp"
 #include "libslic3r/SLA/SupportPoint.hpp"
 #include "libslic3r/SLA/ReprojectPointsOnMesh.hpp"
 #include "libslic3r/Polygon.hpp"
@@ -2411,7 +2412,7 @@ Sidebar::Sidebar(Plater *parent)
             SetCursor(wxCURSOR_ARROW);
         });
         bed_type_title->Bind(wxEVT_LEFT_UP, [bed_type_title, this](wxMouseEvent &e) {
-            wxLaunchDefaultBrowser("https://github.com/SoftFever/OrcaSlicer/wiki/bed-types");
+            wxLaunchDefaultBrowser("https://github.com/uyminhtri/Snapmakerslicer-Vietnam-Wiki/wiki/bed-types");
         });
 
         AppConfig *app_config = wxGetApp().app_config;
@@ -11281,10 +11282,20 @@ Plater::priv::priv(Plater *q, MainFrame *main_frame)
 #endif
                     const int rc = std::system(cmd.c_str());
                     if (rc == 0 && boost::filesystem::exists(temp_raw) && boost::filesystem::file_size(temp_raw) > 128) {
-                        Slic3r::SnapVN::B2OReport report;
-                        const bool ok = Slic3r::SnapVN::convert_b2o_to_u1_3mf(temp_raw, temp_u1, report);
-                        const std::string load_path = ok ? temp_u1 : temp_raw;
-                        this->q->CallAfter([this, load_path, report, ok]() {
+                        this->q->CallAfter([this, temp_raw, temp_u1]() {
+                            Slic3r::SnapVN::B2OOptions opts;
+                            std::string load_path = temp_raw;
+                            Slic3r::SnapVN::B2OReport report;
+                            bool ok = false;
+                            if (Slic3r::SnapVN::is_foreign_3mf_needing_b2o(temp_raw)) {
+                                const int choice = Slic3r::SnapVN::show_b2o_convert_dialog(wxGetApp().mainframe, temp_raw, opts);
+                                if (choice == wxID_CANCEL)
+                                    return;
+                                if (choice == wxID_OK) {
+                                    ok = Slic3r::SnapVN::convert_b2o_to_u1_3mf(temp_raw, temp_u1, report, opts);
+                                    if (ok) load_path = temp_u1;
+                                }
+                            }
                             wxArrayString files;
                             files.Add(from_u8(load_path));
                             this->q->load_files(files);
@@ -11296,7 +11307,7 @@ Plater::priv::priv(Plater *q, MainFrame *main_frame)
                                 this->notification_manager->push_notification(
                                     NotificationType::CustomNotification,
                                     NotificationManager::NotificationLevel::PrintInfoNotificationLevel,
-                                    "Snapmakerslicer-Vietnam: Đã tự chuyển " + report.detected_source +
+                                    "Snapmaker Orca VN: Đã tự chuyển Offline " + report.detected_source +
                                     " → " + report.target_printer_preset +
                                     " (giữ " + std::to_string(report.preserved_paint_tags) + " paint_color).");
                             }
@@ -17876,21 +17887,35 @@ void Plater::load_project(wxString const& filename2,
         fs::path proj_path = into_path(filename);
         std::string ext = proj_path.extension().string();
         std::transform(ext.begin(), ext.end(), ext.begin(), [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
-        if (ext == ".3mf" && fs::exists(proj_path) && Slic3r::SnapVN::is_foreign_3mf_needing_b2o(proj_path.string())) {
-            const std::string out_path = (fs::temp_directory_path() /
-                (proj_path.stem().string() + "_U1_" + std::to_string(std::time(nullptr)) + ".3mf")).string();
-            Slic3r::SnapVN::B2OReport report;
-            if (Slic3r::SnapVN::convert_b2o_to_u1_3mf(proj_path.string(), out_path, report) &&
-                report.converted && !report.already_u1) {
-                filename = from_u8(out_path);
-                if (get_notification_manager()) {
-                    get_notification_manager()->push_notification(
-                        NotificationType::CustomNotification,
-                        NotificationManager::NotificationLevel::PrintInfoNotificationLevel,
-                        "Snapmakerslicer-Vietnam (B2O): " + report.detected_source +
-                        " → " + report.target_printer_preset +
-                        " · giữ " + std::to_string(report.preserved_paint_tags) + " paint_color · xoá " +
-                        std::to_string(report.dropped_files) + " cache · chống gãy tháp (Rib/Brim 12mm)");
+        if (ext == ".3mf" && fs::exists(proj_path)) {
+#ifdef _WIN32
+            const std::string utf8_in = boost::nowide::narrow(proj_path.wstring());
+            const std::string utf8_tmp = boost::nowide::narrow(fs::temp_directory_path().wstring());
+#else
+            const std::string utf8_in = proj_path.string();
+            const std::string utf8_tmp = fs::temp_directory_path().string();
+#endif
+            if (Slic3r::SnapVN::is_foreign_3mf_needing_b2o(utf8_in)) {
+                Slic3r::SnapVN::B2OOptions opts;
+                const int choice = Slic3r::SnapVN::show_b2o_convert_dialog(wxGetApp().mainframe, utf8_in, opts);
+                if (choice == wxID_CANCEL)
+                    return;
+                if (choice == wxID_OK) {
+                    const std::string out_path = utf8_tmp + "/snapvn_U1_" + std::to_string(std::time(nullptr)) + ".3mf";
+                    Slic3r::SnapVN::B2OReport report;
+                    if (Slic3r::SnapVN::convert_b2o_to_u1_3mf(utf8_in, out_path, report, opts) &&
+                        report.converted && !report.already_u1) {
+                        filename = from_u8(out_path);
+                        if (get_notification_manager()) {
+                            get_notification_manager()->push_notification(
+                                NotificationType::CustomNotification,
+                                NotificationManager::NotificationLevel::PrintInfoNotificationLevel,
+                                "Snapmaker Orca VN (B2O Offline): " + report.detected_source +
+                                " → " + report.target_printer_preset +
+                                " · giữ " + std::to_string(report.preserved_paint_tags) + " paint_color · xoá " +
+                                std::to_string(report.dropped_files) + " cache.");
+                        }
+                    }
                 }
             }
         }
@@ -19502,31 +19527,50 @@ void Plater::force_update_all_plate_thumbnails()
 std::vector<size_t> Plater::load_files(const std::vector<fs::path>& input_files, LoadStrategy strategy, bool ask_multi) {
     // Snapmakerslicer-Vietnam: Universally auto-convert foreign .3mf (Bambu Studio / MakerWorld /
     // Creality Print / Anycubic) using the b2o / any2orca pipeline before loading into the build plate.
-    std::vector<fs::path> effective_files = input_files;
-    for (fs::path& fp : effective_files) {
+    std::vector<fs::path> effective_files;
+    effective_files.reserve(input_files.size());
+    for (const fs::path& orig_fp : input_files) {
+        fs::path fp = orig_fp;
         std::string ext = fp.extension().string();
         std::transform(ext.begin(), ext.end(), ext.begin(), [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
-        if (ext == ".3mf" && fs::exists(fp) && Slic3r::SnapVN::is_foreign_3mf_needing_b2o(fp.string())) {
-            const std::string out_path = (fs::temp_directory_path() /
-                (fp.stem().string() + "_U1_" + std::to_string(std::time(nullptr)) + ".3mf")).string();
-            Slic3r::SnapVN::B2OReport report;
-            if (Slic3r::SnapVN::convert_b2o_to_u1_3mf(fp.string(), out_path, report) &&
-                report.converted && !report.already_u1) {
-                fp = fs::path(out_path);
-                if (p->notification_manager) {
-                    p->notification_manager->push_notification(
-                        NotificationType::CustomNotification,
-                        NotificationManager::NotificationLevel::PrintInfoNotificationLevel,
-                        "Snapmakerslicer-Vietnam (B2O): " + report.detected_source +
-                        " → " + report.target_printer_preset +
-                        " · giữ " + std::to_string(report.preserved_paint_tags) + " paint_color · xoá " +
-                        std::to_string(report.dropped_files) + " cache · dx=" +
-                        std::to_string(static_cast<int>(std::llround(report.shift_dx))) + "mm, dy=" +
-                        std::to_string(static_cast<int>(std::llround(report.shift_dy))) + "mm");
+        if (ext == ".3mf" && fs::exists(fp)) {
+#ifdef _WIN32
+            const std::string utf8_in = boost::nowide::narrow(fp.wstring());
+            const std::string utf8_tmp = boost::nowide::narrow(fs::temp_directory_path().wstring());
+#else
+            const std::string utf8_in = fp.string();
+            const std::string utf8_tmp = fs::temp_directory_path().string();
+#endif
+            if (Slic3r::SnapVN::is_foreign_3mf_needing_b2o(utf8_in)) {
+                Slic3r::SnapVN::B2OOptions opts;
+                const int choice = Slic3r::SnapVN::show_b2o_convert_dialog(wxGetApp().mainframe, utf8_in, opts);
+                if (choice == wxID_CANCEL)
+                    continue;
+                if (choice == wxID_OK) {
+                    const std::string out_path = utf8_tmp + "/snapvn_U1_" + std::to_string(std::time(nullptr)) + ".3mf";
+                    Slic3r::SnapVN::B2OReport report;
+                    if (Slic3r::SnapVN::convert_b2o_to_u1_3mf(utf8_in, out_path, report, opts) &&
+                        report.converted && !report.already_u1) {
+                        fp = fs::path(from_u8(out_path).ToStdWstring());
+                        if (p->notification_manager) {
+                            p->notification_manager->push_notification(
+                                NotificationType::CustomNotification,
+                                NotificationManager::NotificationLevel::PrintInfoNotificationLevel,
+                                "Snapmaker Orca VN (B2O Offline): " + report.detected_source +
+                                " → " + report.target_printer_preset +
+                                " · giữ " + std::to_string(report.preserved_paint_tags) + " paint_color · xoá " +
+                                std::to_string(report.dropped_files) + " cache · dx=" +
+                                std::to_string(static_cast<int>(std::llround(report.shift_dx))) + "mm, dy=" +
+                                std::to_string(static_cast<int>(std::llround(report.shift_dy))) + "mm");
+                        }
+                    }
                 }
             }
         }
+        effective_files.push_back(std::move(fp));
     }
+    if (effective_files.empty())
+        return {};
 
     //BBS: wish to reset state when load a new file
     p->m_slice_all_only_has_gcode = false;
@@ -23830,7 +23874,7 @@ void Plater::clear_before_change_mesh(int obj_idx)
     // may be different and they would make no sense.
     bool paint_removed = false;
     for (ModelVolume* mv : mo->volumes) {
-        paint_removed |= ! mv->supported_facets.empty() || ! mv->seam_facets.empty() || ! mv->mmu_segmentation_facets.empty() || !mv->fuzzy_skin_facets.empty();
+        paint_removed |= ! mv->supported_facets.empty() || ! mv->seam_facets.empty() || !mv->fuzzy_skin_facets.empty();
         mv->supported_facets.reset();
         mv->seam_facets.reset();
         mv->mmu_segmentation_facets.reset();

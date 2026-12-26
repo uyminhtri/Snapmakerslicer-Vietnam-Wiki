@@ -5718,15 +5718,18 @@ void ObjectList::fix_through_netfabb()
 
         plater->clear_before_change_mesh(obj_idx);
         std::string res;
-        if (!fix_model_by_win10_sdk_gui(*(object(obj_idx)), vol_idx, progress_dlg, msg, res))
-            return false;
+        const bool fix_ok = fix_model_by_win10_sdk_gui(*(object(obj_idx)), vol_idx, progress_dlg, msg, res);
 
-        // Snapmakerslicer-Vietnam: Restore painted colors after mesh repair
+        // Snapmakerslicer-Vietnam: Always restore painted colors after repair attempt (even if canceled/failed)
         if (mo_ptr && !snapvn_color_backups.empty()) {
             for (const auto& entry : snapvn_color_backups) {
                 if (entry.first < mo_ptr->volumes.size())
                     Slic3r::SnapVN::restore_volume_colors(*mo_ptr->volumes[entry.first], entry.second);
             }
+        }
+        if (!fix_ok) {
+            plater->changed_mesh(obj_idx);
+            return false;
         }
 
         //wxGetApp().plater()->changed_mesh(obj_idx);

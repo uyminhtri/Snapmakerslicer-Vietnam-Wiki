@@ -1629,8 +1629,8 @@ wxString OptionsGroup::get_url(const std::string& path_end)
         anchor.Replace(L" ", "-");
         str = str.Left(pos) + anchor;
     }
-    // Orca: point to sf wiki for seam parameters
-    return wxString::Format(L"https://github.com/SoftFever/OrcaSlicer/wiki/%s", from_u8(path_end));
+    // Snapmaker Orca VN: open Vietnamese Wiki hosted on GitHub Wiki
+    return wxString::Format(L"https://github.com/uyminhtri/Snapmakerslicer-Vietnam-Wiki/wiki/%s", str);
 
 }
 

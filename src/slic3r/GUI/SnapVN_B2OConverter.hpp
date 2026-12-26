@@ -4,9 +4,12 @@
 #include <miniz.h>
 #include <nlohmann/json.hpp>
 #include <boost/filesystem.hpp>
+#include <boost/nowide/cstdio.hpp>
+#include <boost/nowide/convert.hpp>
 
 #include <algorithm>
 #include <cmath>
+#include <cstdio>
 #include <cstdlib>
 #include <iomanip>
 #include <regex>
@@ -17,6 +20,31 @@
 
 namespace Slic3r {
 namespace SnapVN {
+
+struct B2OOptions {
+    std::string nozzle_label = "0.4";
+    std::string print_preset = ""; // empty = auto-pick nearest U1 preset from source layer_height
+    bool        recenter_bed = true;
+    bool        drop_foreign_cache = true;
+    bool        clamp_limits = true;
+    bool        pad_4_toolheads = true;
+    bool        remap_brim_and_nozzle = true;
+    bool        inject_anti_break_tower = true;
+};
+
+struct B2OInspectInfo {
+    bool        needs_convert = false;
+    bool        already_u1 = false;
+    bool        has_project_config = false;
+    std::string detected_source = "Unknown 3MF";
+    std::string printer_model = "";
+    std::string detected_nozzle = "0.4";
+    double      layer_height = 0.20;
+    double      bed_cx = 128.0;
+    double      bed_cy = 128.0;
+    size_t      filament_count = 0;
+    size_t      paint_tag_count = 0;
+};
 
 struct B2OReport {
     bool        converted = false;
@@ -223,54 +251,142 @@ inline std::string parse_bambustudio_url(const std::string& raw_url) {
 }
 
 /**
- * Fast header-only check: returns true when a .3mf file originates from Bambu Studio,
- * Creality Print, Anycubic Slicer Next (or uses a 256x256 / 180x180 Bambu bed) and has
- * not yet been converted to Snapmaker U1.
+ * Inspects a .3mf archive without modifying it, returning source slicer, printer,
+ * bed center, nozzle, layer height, filament count, and paint_color tag count.
  */
-inline bool is_foreign_3mf_needing_b2o(const std::string& path) {
-    mz_zip_archive zin{};
-    if (!mz_zip_reader_init_file(&zin, path.c_str(), 0))
+inline bool inspect_3mf_for_b2o(const std::string& path, B2OInspectInfo& info) {
+    info = B2OInspectInfo{};
+    FILE* fin = boost::nowide::fopen(path.c_str(), "rb");
+    if (!fin)
         return false;
+    mz_zip_archive zin{};
+    if (!mz_zip_reader_init_cfile(&zin, fin, 0, 0)) {
+        std::fclose(fin);
+        return false;
+    }
 
-    bool needs = false;
     const int cfg_idx = mz_zip_reader_locate_file(&zin, "Metadata/project_settings.config", nullptr, 0);
+    if (cfg_idx < 0) {
+        if (mz_zip_reader_locate_file(&zin, "Metadata/model_settings.config", nullptr, 0) >= 0 ||
+            mz_zip_reader_locate_file(&zin, "Metadata/plate_1.json", nullptr, 0) >= 0) {
+            info.needs_convert = true;
+            info.detected_source = "Bambu / 3MF ngoại lai";
+        }
+    }
     if (cfg_idx >= 0) {
+        info.has_project_config = true;
         size_t sz = 0;
         void* p = mz_zip_reader_extract_to_heap(&zin, static_cast<mz_uint>(cfg_idx), &sz, 0);
         if (p) {
             try {
                 std::string raw(static_cast<const char*>(p), sz);
                 auto cfg = nlohmann::json::parse(raw, nullptr, true, true);
-                if (cfg.value("from", "") == "Snapmakerslicer-Vietnam") {
-                    needs = false;
+                const std::string from_str = cfg.value("from", "");
+                info.printer_model = cfg.value("printer_model", "");
+                const std::string pid = cfg.value("printer_settings_id", "");
+                std::string lower_pm = info.printer_model + " " + pid;
+                std::transform(lower_pm.begin(), lower_pm.end(), lower_pm.begin(),
+                               [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
+
+                if (from_str == "Snapmakerslicer-Vietnam" ||
+                    cfg.value("snapvn_converted", "") == "1" ||
+                    lower_pm.find("snapmaker u1") != std::string::npos) {
+                    info.already_u1 = true;
+                    info.needs_convert = false;
+                    info.detected_source = "Snapmaker U1";
                 } else {
-                    std::string pmodel = cfg.value("printer_model", "") + " " + cfg.value("printer_settings_id", "");
-                    std::transform(pmodel.begin(), pmodel.end(), pmodel.begin(),
-                                   [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
-                    if (pmodel.find("snapmaker") != std::string::npos) {
-                        needs = false;
-                    } else if (pmodel.find("bambu") != std::string::npos ||
-                               pmodel.find("creality") != std::string::npos ||
-                               pmodel.find("anycubic") != std::string::npos) {
-                        needs = true;
-                    } else if (cfg.contains("printable_area") && cfg["printable_area"].is_array()) {
-                        for (const auto& pt : cfg["printable_area"]) {
-                            if (pt.is_string()) {
-                                const std::string s = pt.get<std::string>();
-                                if (s == "256x256" || s == "180x180") {
-                                    needs = true;
-                                    break;
-                                }
-                            }
-                        }
+                    info.needs_convert = true;
+                    if (lower_pm.find("bambu") != std::string::npos) info.detected_source = "Bambu Studio";
+                    else if (lower_pm.find("creality") != std::string::npos) info.detected_source = "Creality Print";
+                    else if (lower_pm.find("anycubic") != std::string::npos) info.detected_source = "Anycubic Slicer Next";
+                    else if (lower_pm.find("prusa") != std::string::npos) info.detected_source = "PrusaSlicer";
+                    else if (from_str == "OrcaSlicer") info.detected_source = "OrcaSlicer";
+                    else if (!info.printer_model.empty()) info.detected_source = info.printer_model;
+                    else info.detected_source = "3MF ngoại lai";
+                }
+
+                double noz = 0.4;
+                if (cfg.contains("nozzle_diameter")) {
+                    if (cfg["nozzle_diameter"].is_array() && !cfg["nozzle_diameter"].empty()) {
+                        const auto& el = cfg["nozzle_diameter"][0];
+                        if (el.is_string()) noz = std::stod(el.get<std::string>());
+                        else if (el.is_number()) noz = el.get<double>();
+                    } else if (cfg["nozzle_diameter"].is_string()) {
+                        noz = std::stod(cfg["nozzle_diameter"].get<std::string>());
+                    } else if (cfg["nozzle_diameter"].is_number()) {
+                        noz = cfg["nozzle_diameter"].get<double>();
                     }
                 }
+                if (noz <= 0.25) info.detected_nozzle = "0.2";
+                else if (noz <= 0.5) info.detected_nozzle = "0.4";
+                else if (noz <= 0.7) info.detected_nozzle = "0.6";
+                else info.detected_nozzle = "0.8";
+
+                if (cfg.contains("layer_height")) {
+                    const auto& lh = cfg["layer_height"];
+                    if (lh.is_string()) info.layer_height = std::stod(lh.get<std::string>());
+                    else if (lh.is_number()) info.layer_height = lh.get<double>();
+                }
+
+                if (cfg.contains("printable_area") && cfg["printable_area"].is_array() && !cfg["printable_area"].empty()) {
+                    double max_x = 0.0, max_y = 0.0;
+                    for (const auto& pt : cfg["printable_area"]) {
+                        if (!pt.is_string()) continue;
+                        const std::string s = pt.get<std::string>();
+                        const size_t x_pos = s.find('x');
+                        if (x_pos != std::string::npos) {
+                            max_x = std::max(max_x, std::stod(s.substr(0, x_pos)));
+                            max_y = std::max(max_y, std::stod(s.substr(x_pos + 1)));
+                        }
+                    }
+                    if (max_x > 10.0 && max_y > 10.0) {
+                        info.bed_cx = max_x * 0.5;
+                        info.bed_cy = max_y * 0.5;
+                    }
+                }
+
+                if (cfg.contains("filament_colour") && cfg["filament_colour"].is_array())
+                    info.filament_count = cfg["filament_colour"].size();
             } catch (...) {}
             mz_free(p);
         }
     }
+
+    if (info.needs_convert) {
+        const mz_uint num_files = mz_zip_reader_get_num_files(&zin);
+        for (mz_uint i = 0; i < num_files; ++i) {
+            mz_zip_archive_file_stat st{};
+            if (!mz_zip_reader_file_stat(&zin, i, &st) || st.m_is_directory) continue;
+            const std::string ename(st.m_filename);
+            if (ename.size() > 6 && ename.substr(ename.size() - 6) == ".model") {
+                size_t sz = 0;
+                void* p = mz_zip_reader_extract_to_heap(&zin, i, &sz, 0);
+                if (p) {
+                    const std::string_view sv(static_cast<const char*>(p), sz);
+                    size_t pos = 0;
+                    while ((pos = sv.find("paint_color=\"", pos)) != std::string_view::npos) {
+                        info.paint_tag_count++;
+                        pos += 13;
+                    }
+                    mz_free(p);
+                }
+            }
+        }
+    }
+
     mz_zip_reader_end(&zin);
-    return needs;
+    std::fclose(fin);
+    return info.has_project_config || info.needs_convert;
+}
+
+/**
+ * Broadened check: returns true for ANY .3mf with Metadata/project_settings.config
+ * that is NOT already converted for Snapmaker U1 / Snapmakerslicer-Vietnam.
+ */
+inline bool is_foreign_3mf_needing_b2o(const std::string& path) {
+    B2OInspectInfo info;
+    inspect_3mf_for_b2o(path, info);
+    return info.needs_convert && !info.already_u1;
 }
 
 /**
@@ -554,7 +670,7 @@ inline size_t pad_filaments_to_toolheads(nlohmann::json& cfg, size_t toolheads =
     return added;
 }
 
-inline void convert_project_settings_to_u1(nlohmann::json& cfg, B2OReport& report) {
+inline void convert_project_settings_to_u1(nlohmann::json& cfg, B2OReport& report, const B2OOptions& opts = B2OOptions{}) {
     std::string pmodel = cfg.value("printer_model", "");
     std::string pid = cfg.value("printer_settings_id", "");
     std::string lower_pm = pmodel + " " + pid;
@@ -569,26 +685,39 @@ inline void convert_project_settings_to_u1(nlohmann::json& cfg, B2OReport& repor
     if (lower_pm.find("bambu") != std::string::npos) report.detected_source = "Bambu Studio";
     else if (lower_pm.find("creality") != std::string::npos) report.detected_source = "Creality Print";
     else if (lower_pm.find("anycubic") != std::string::npos) report.detected_source = "Anycubic Slicer Next";
+    else if (lower_pm.find("prusa") != std::string::npos) report.detected_source = "PrusaSlicer";
     else if (cfg.value("from", "") == "OrcaSlicer") report.detected_source = "OrcaSlicer";
+    else if (!pmodel.empty()) report.detected_source = pmodel;
     else report.detected_source = "Unknown 3MF";
 
     // Compute bed recentering shift from source bed center -> Snapmaker U1 (135, 135)
     double src_cx = 128.0, src_cy = 128.0;
     parse_bed_center(cfg, src_cx, src_cy);
-    report.shift_dx = 135.0 - src_cx;
-    report.shift_dy = 135.0 - src_cy;
+    if (opts.recenter_bed) {
+        report.shift_dx = 135.0 - src_cx;
+        report.shift_dy = 135.0 - src_cy;
+    } else {
+        report.shift_dx = 0.0;
+        report.shift_dy = 0.0;
+    }
 
-    // Detect nozzle diameter (snap to 0.2 / 0.4 / 0.6 / 0.8)
-    double noz = 0.4;
-    if (cfg.contains("nozzle_diameter")) noz = parse_double_value(cfg["nozzle_diameter"], 0.4);
-    if (noz <= 0.25) report.nozzle_label = "0.2";
-    else if (noz <= 0.5) report.nozzle_label = "0.4";
-    else if (noz <= 0.7) report.nozzle_label = "0.6";
-    else report.nozzle_label = "0.8";
+    // Nozzle diameter from options (or detected)
+    if (!opts.nozzle_label.empty()) {
+        report.nozzle_label = opts.nozzle_label;
+    } else {
+        double noz = 0.4;
+        if (cfg.contains("nozzle_diameter")) noz = parse_double_value(cfg["nozzle_diameter"], 0.4);
+        if (noz <= 0.25) report.nozzle_label = "0.2";
+        else if (noz <= 0.5) report.nozzle_label = "0.4";
+        else if (noz <= 0.7) report.nozzle_label = "0.6";
+        else report.nozzle_label = "0.8";
+    }
 
     report.layer_height = parse_double_value(cfg.value("layer_height", nlohmann::json("0.20")), 0.20);
     report.target_printer_preset = "Snapmaker U1 (" + report.nozzle_label + " nozzle)";
-    report.target_print_preset = pick_nearest_u1_print_preset(report.nozzle_label, report.layer_height);
+    report.target_print_preset = !opts.print_preset.empty()
+        ? opts.print_preset
+        : pick_nearest_u1_print_preset(report.nozzle_label, report.layer_height);
 
     // Strip source printer G-code & Bambu-only nozzle/LIDAR keys so Snorca uses native U1 defaults
     static const std::vector<std::string> strip_keys = {
@@ -599,6 +728,23 @@ inline void convert_project_settings_to_u1(nlohmann::json& cfg, B2OReport& repor
         "extruder_offset", "head_wrap_detect_zone", "ams_drying_temp"
     };
     for (const auto& k : strip_keys) cfg.erase(k);
+
+    // Sanitize *_filament keys where Snapmaker Orca 2.4.3 enforces min = 1 (Bambu writes "0" meaning default/object)
+    static const std::vector<std::string> min_one_filament_keys = {
+        "solid_infill_filament", "sparse_infill_filament", "wall_filament"
+    };
+    for (const auto& k : min_one_filament_keys) {
+        if (!cfg.contains(k)) continue;
+        int val = 1;
+        const auto& jv = cfg[k];
+        if (jv.is_number_integer()) {
+            val = jv.get<int>();
+        } else if (jv.is_string()) {
+            try { val = std::stoi(jv.get<std::string>()); } catch (...) { val = 1; }
+        }
+        if (val <= 0)
+            cfg.erase(k);
+    }
 
     // Remap support type
     if (cfg.contains("enable_support")) {
@@ -612,7 +758,9 @@ inline void convert_project_settings_to_u1(nlohmann::json& cfg, B2OReport& repor
     }
 
     // Apply Snapmaker U1 2.4.3 system preset metadata
-    cfg["from"] = "Snapmakerslicer-Vietnam";
+    // IMPORTANT: bbs_3mf.cpp expects "from": "project" to load embedded project settings!
+    cfg["from"] = "project";
+    cfg["snapvn_converted"] = "1";
     cfg["printer_model"] = "Snapmaker U1";
     cfg["printer_settings_id"] = report.target_printer_preset;
     cfg["print_settings_id"] = report.target_print_preset;
@@ -620,44 +768,123 @@ inline void convert_project_settings_to_u1(nlohmann::json& cfg, B2OReport& repor
     cfg["printable_height"] = "270";
 
     // Inject Creality/Orca anti-break multicolor prime tower defaults
-    cfg["wipe_tower_wall_type"] = "rib";
-    cfg["prime_tower_enable_framework"] = "1";
-    cfg["wipe_tower_fillet_wall"] = "1";
-    cfg["prime_tower_brim_width"] = "12";
-    cfg["prime_tower_brim_chamfer"] = "1";
-    cfg["prime_tower_brim_chamfer_max_width"] = "8";
-    cfg["wipe_tower_rib_width"] = "10";
-    cfg["wipe_tower_extra_rib_length"] = "4";
-    cfg["wipe_tower_cone_angle"] = "35";
-    cfg["wipe_tower_max_purge_speed"] = "60";
+    if (opts.inject_anti_break_tower) {
+        cfg["wipe_tower_wall_type"] = "rib";
+        cfg["prime_tower_enable_framework"] = "1";
+        cfg["wipe_tower_fillet_wall"] = "1";
+        cfg["prime_tower_brim_width"] = "12";
+        cfg["prime_tower_brim_chamfer"] = "1";
+        cfg["prime_tower_brim_chamfer_max_width"] = "8";
+        cfg["wipe_tower_rib_width"] = "10";
+        cfg["wipe_tower_extra_rib_length"] = "4";
+        cfg["wipe_tower_cone_angle"] = "35";
+        cfg["wipe_tower_max_purge_speed"] = "60";
+    }
 
     // Preserve filament counts & pad to 4 toolheads
     if (cfg.contains("filament_colour") && cfg["filament_colour"].is_array())
         report.source_filaments = cfg["filament_colour"].size();
-    report.padded_filaments = pad_filaments_to_toolheads(cfg, 4);
+    if (opts.pad_4_toolheads)
+        report.padded_filaments = pad_filaments_to_toolheads(cfg, 4);
 
     // Offline any2orca safety & compliance stages
-    strip_bambu_only_nozzle_variant_keys(cfg);
-    report.remapped_brim = remap_brim_type(cfg);
-    report.clamped_limits = clamp_to_machine_limits(cfg);
+    if (opts.remap_brim_and_nozzle) {
+        strip_bambu_only_nozzle_variant_keys(cfg);
+        report.remapped_brim = remap_brim_type(cfg);
+    }
+    if (opts.clamp_limits)
+        report.clamped_limits = clamp_to_machine_limits(cfg);
     const size_t total_slots = (cfg.contains("filament_colour") && cfg["filament_colour"].is_array())
         ? cfg["filament_colour"].size() : 4;
-    set_filament_diameter_u1(cfg, total_slots);
+    if (opts.pad_4_toolheads)
+        set_filament_diameter_u1(cfg, total_slots);
+    {
+        nlohmann::json noz_arr = nlohmann::json::array();
+        const size_t noz_count = std::max<size_t>(4, total_slots);
+        for (size_t i = 0; i < noz_count; ++i)
+            noz_arr.push_back(report.nozzle_label);
+        cfg["nozzle_diameter"] = noz_arr;
+    }
     map_filament_presets_to_u1(cfg, report.nozzle_label);
+
+    // Populate different_settings_to_system so PresetBundle::load_config_model()
+    // actually applies ALL converted print/process settings onto Snapmaker U1!
+    {
+        static const std::vector<std::string> tracked_print_keys = {
+            "layer_height", "initial_layer_print_height", "wall_loops", "wall_generator",
+            "top_shell_layers", "top_shell_thickness", "bottom_shell_layers", "bottom_shell_thickness",
+            "top_surface_pattern", "bottom_surface_pattern", "sparse_infill_density", "sparse_infill_pattern",
+            "internal_solid_infill_pattern", "detect_thin_wall", "detect_overhang_wall",
+            "enable_support", "support_type", "support_style", "support_threshold_angle",
+            "support_on_build_plate_only", "support_top_z_distance", "support_bottom_z_distance",
+            "support_interface_top_layers", "support_interface_bottom_layers", "raft_layers",
+            "brim_type", "brim_width", "brim_object_gap", "skirt_loops", "skirt_distance",
+            "seam_position", "ironing_type", "ironing_flow", "ironing_speed", "ironing_spacing",
+            "elefant_foot_compensation", "elefant_foot_compensation_layers",
+            "xy_hole_compensation", "xy_contour_compensation", "slice_closing_radius", "resolution",
+            "enable_arc_fitting", "precise_outer_wall", "precise_z_height", "reduce_infill_retraction",
+            "reduce_crossing_wall", "infill_combination", "spiral_mode", "print_sequence",
+            "fuzzy_skin", "fuzzy_skin_thickness", "fuzzy_skin_point_distance",
+            "outer_wall_speed", "inner_wall_speed", "sparse_infill_speed", "internal_solid_infill_speed",
+            "top_surface_speed", "gap_infill_speed", "bridge_speed", "support_speed", "support_interface_speed",
+            "initial_layer_speed", "initial_layer_infill_speed", "travel_speed",
+            "default_acceleration", "outer_wall_acceleration", "inner_wall_acceleration",
+            "top_surface_acceleration", "initial_layer_acceleration", "travel_acceleration",
+            "enable_prime_tower", "prime_tower_width", "prime_tower_brim_width", "prime_volume",
+            "wipe_tower_wall_type", "prime_tower_enable_framework", "wipe_tower_fillet_wall",
+            "prime_tower_brim_chamfer", "prime_tower_brim_chamfer_max_width",
+            "wipe_tower_rib_width", "wipe_tower_extra_rib_length", "wipe_tower_cone_angle",
+            "wipe_tower_max_purge_speed", "flush_into_infill", "flush_into_support",
+            "line_width", "initial_layer_line_width", "outer_wall_line_width", "inner_wall_line_width",
+            "sparse_infill_line_width", "internal_solid_infill_line_width", "top_surface_line_width",
+            "support_line_width"
+        };
+
+        std::set<std::string> print_diff_set;
+        std::vector<std::string> old_diffs;
+        if (cfg.contains("different_settings_to_system") && cfg["different_settings_to_system"].is_array()) {
+            for (const auto& el : cfg["different_settings_to_system"])
+                old_diffs.push_back(el.is_string() ? el.get<std::string>() : "");
+        }
+        if (!old_diffs.empty() && !old_diffs[0].empty()) {
+            std::stringstream ss(old_diffs[0]);
+            std::string tok;
+            while (std::getline(ss, tok, ';')) {
+                if (!tok.empty()) print_diff_set.insert(tok);
+            }
+        }
+        for (const auto& k : tracked_print_keys) {
+            if (cfg.contains(k)) print_diff_set.insert(k);
+        }
+
+        std::string joined_print;
+        for (const auto& k : print_diff_set) {
+            if (!joined_print.empty()) joined_print += ";";
+            joined_print += k;
+        }
+
+        nlohmann::json new_diffs = nlohmann::json::array();
+        new_diffs.push_back(joined_print);
+        for (size_t fi = 0; fi < total_slots; ++fi) {
+            const size_t idx = fi + 1;
+            new_diffs.push_back(idx < old_diffs.size() ? old_diffs[idx] : "");
+        }
+        new_diffs.push_back(""); // printer diff slot (use clean U1 machine defaults)
+        cfg["different_settings_to_system"] = new_diffs;
+    }
 
     report.converted = true;
 }
 
-/**
- * Full b2o.kuzuriao.com / any2orca conversion on a .3mf archive:
- * - Preserves 3D/Objects/*.model (and paint_color tags) byte-for-byte
- * - Drops Bambu-only cached plate JSON / gcode / embedded presets
- * - Recenters 3D/3dmodel.model and Metadata/model_settings.config onto 270x270 U1 bed
- * - Rewrites Metadata/project_settings.config to Snapmaker U1 2.4.3 preset & pads 4 toolheads
- */
-inline bool convert_b2o_to_u1_3mf(const std::string& input_path, const std::string& output_path, B2OReport& report) {
+inline bool convert_b2o_to_u1_3mf(const std::string& input_path, const std::string& output_path, B2OReport& report, const B2OOptions& opts = B2OOptions{}) {
+    FILE* fin = boost::nowide::fopen(input_path.c_str(), "rb");
+    if (!fin) {
+        report.error = "Không mở được file .3mf nguồn.";
+        return false;
+    }
     mz_zip_archive zin{};
-    if (!mz_zip_reader_init_file(&zin, input_path.c_str(), 0)) {
+    if (!mz_zip_reader_init_cfile(&zin, fin, 0, 0)) {
+        std::fclose(fin);
         report.error = "Không mở được file .3mf nguồn.";
         return false;
     }
@@ -674,7 +901,7 @@ inline bool convert_b2o_to_u1_3mf(const std::string& input_path, const std::stri
             try {
                 std::string raw(static_cast<const char*>(p), sz);
                 auto cfg = nlohmann::json::parse(raw, nullptr, true, true);
-                convert_project_settings_to_u1(cfg, report);
+                convert_project_settings_to_u1(cfg, report, opts);
                 if (!report.already_u1) {
                     converted_cfg_str = cfg.dump(2);
                     has_converted_cfg = true;
@@ -689,18 +916,30 @@ inline bool convert_b2o_to_u1_3mf(const std::string& input_path, const std::stri
     // Already Snapmaker U1 -> just copy through safely
     if (report.already_u1) {
         mz_zip_reader_end(&zin);
+        std::fclose(fin);
         if (input_path != output_path) {
             boost::system::error_code ec;
-            boost::filesystem::copy_file(input_path, output_path,
+            boost::filesystem::copy_file(
+                boost::filesystem::path(boost::nowide::widen(input_path)),
+                boost::filesystem::path(boost::nowide::widen(output_path)),
                 boost::filesystem::copy_options::overwrite_existing, ec);
         }
         return true;
     }
 
-    // Pass 2: Write converted archive via miniz writer
-    mz_zip_archive zout{};
-    if (!mz_zip_writer_init_file(&zout, output_path.c_str(), 0)) {
+    // Pass 2: Write converted archive via miniz writer (UTF-8 safe FILE*)
+    FILE* fout = boost::nowide::fopen(output_path.c_str(), "wb");
+    if (!fout) {
         mz_zip_reader_end(&zin);
+        std::fclose(fin);
+        report.error = "Không tạo được file .3mf đầu ra.";
+        return false;
+    }
+    mz_zip_archive zout{};
+    if (!mz_zip_writer_init_cfile(&zout, fout, 0)) {
+        std::fclose(fout);
+        mz_zip_reader_end(&zin);
+        std::fclose(fin);
         report.error = "Không tạo được file .3mf đầu ra.";
         return false;
     }
@@ -711,7 +950,7 @@ inline bool convert_b2o_to_u1_3mf(const std::string& input_path, const std::stri
         if (!mz_zip_reader_file_stat(&zin, i, &st)) continue;
         const std::string entry_name(st.m_filename);
 
-        if (should_drop_from_bambu(entry_name)) {
+        if (opts.drop_foreign_cache && should_drop_from_bambu(entry_name)) {
             report.dropped_files++;
             continue;
         }
@@ -727,7 +966,7 @@ inline bool convert_b2o_to_u1_3mf(const std::string& input_path, const std::stri
             continue;
         }
 
-        if (entry_name == "3D/3dmodel.model" || entry_name == "Metadata/model_settings.config") {
+        if (opts.recenter_bed && (entry_name == "3D/3dmodel.model" || entry_name == "Metadata/model_settings.config")) {
             size_t sz = 0;
             void* p = mz_zip_reader_extract_to_heap(&zin, i, &sz, 0);
             if (p) {
@@ -764,7 +1003,9 @@ inline bool convert_b2o_to_u1_3mf(const std::string& input_path, const std::stri
     }
 
     const bool ok = mz_zip_writer_finalize_archive(&zout) && mz_zip_writer_end(&zout);
+    std::fclose(fout);
     mz_zip_reader_end(&zin);
+    std::fclose(fin);
     if (!ok) {
         report.error = "Lỗi hoàn tất nén .3mf đầu ra.";
         return false;

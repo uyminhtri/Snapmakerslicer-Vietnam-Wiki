@@ -1,4 +1,5 @@
 #include "GLGizmoCut.hpp"
+#include "../SnapVN_ColorStore.hpp"
 #include "slic3r/GUI/GLCanvas3D.hpp"
 
 #include <GL/glew.h>
@@ -3618,6 +3619,14 @@ void GLGizmoCut3D::perform_cut(const Selection& selection)
         // update cut_id for the cut object in respect to the attributes
         update_object_cut_id(cut_mo->cut_id, attributes, dowels_count);
 
+        // Snapmaker Orca VN: snapshot painted facets from original *mo (NOT pre-cut *cut_mo)
+        // in the exact instance_matrix space that CutUtils bakes into output meshes.
+        const Transform3d snapvn_inst_mat =
+            (instance_idx >= 0 && instance_idx < static_cast<int>(mo->instances.size()))
+                ? mo->instances[instance_idx]->get_transformation().get_matrix_no_offset()
+                : Transform3d::Identity();
+        const auto snapvn_cut_colors = Slic3r::SnapVN::snapshot_object_colors_world(*mo, snapvn_inst_mat);
+
         Cut cut(cut_mo, instance_idx, get_cut_matrix(selection), attributes);
         const ModelObjectPtrs& new_objects = cut_by_contour    ? cut.perform_by_contour(m_part_selection.get_cut_parts(), dowels_count):
                                              cut_with_groove   ? cut.perform_with_groove(m_groove, m_rotation_m, m_groove_count, m_groove_gap, static_cast<float>(m_radius)) :
@@ -3666,6 +3675,18 @@ void GLGizmoCut3D::perform_cut(const Selection& selection)
             }
         }
  #endif
+        // Snapmaker Orca VN: restore painted facets AFTER optional Win10 SDK repair so repairs cannot wipe colors
+        if (!snapvn_cut_colors.empty()) {
+            for (ModelObject* no : new_objects) {
+                if (!no) continue;
+                for (ModelVolume* nv : no->volumes) {
+                    if (nv && nv->is_model_part() && !nv->is_cut_connector()) {
+                        Slic3r::SnapVN::restore_cut_volume_colors(*nv, snapvn_cut_colors);
+                    }
+                }
+            }
+        }
+
         check_objects_after_cut(new_objects);
 
         // save cut_id to post update synchronization

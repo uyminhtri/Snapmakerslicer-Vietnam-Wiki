@@ -23,6 +23,7 @@
 #include "Camera.hpp"
 #include "SceneRaycaster.hpp"
 #include "IMToolbar.hpp"
+#include "IMSlider.hpp"
 #include "slic3r/GUI/3DBed.hpp"
 #include "libslic3r/Slicing.hpp"
 
@@ -640,6 +641,16 @@ private:
     std::array<ClippingPlane, 2> m_clipping_planes;
     ClippingPlane m_camera_clipping_plane;
     bool m_use_clipping_planes;
+    std::unique_ptr<IMSlider> m_snapvn_prepare_slider;
+    bool m_snapvn_prepare_slider_inited { false };
+    float m_snapvn_prepare_last_max_z { 0.0f };
+    float m_snapvn_prepare_last_layer_h { 0.0f };
+    float m_snapvn_prepare_clip_low_z { -FLT_MAX };
+    float m_snapvn_prepare_clip_high_z { FLT_MAX };
+    GLModel m_snapvn_prepare_cap_model;
+    float m_snapvn_prepare_cap_z { FLT_MAX };
+    size_t m_snapvn_prepare_cap_vol_count { 0 };
+    double m_snapvn_prepare_cap_bb_hash { 0.0 };
     std::array<SlaCap, 2> m_sla_caps;
     std::string m_sidebar_field;
     // when true renders an extra frame by not resetting m_dirty to false
@@ -1472,6 +1483,8 @@ private:
 #endif // ENABLE_RENDER_SELECTION_CENTER
     void _check_and_update_toolbar_icon_scale();
     void _render_overlays();
+    void _render_snapvn_prepare_layer_slider();
+    void _render_snapvn_prepare_section_cap(const Camera& camera);
     void _render_style_editor();
     bool _render_volumes_for_picking(const Camera& camera) const;
     void _render_current_gizmo() const;

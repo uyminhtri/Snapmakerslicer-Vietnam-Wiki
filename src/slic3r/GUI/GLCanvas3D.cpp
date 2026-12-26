@@ -13,6 +13,7 @@
 #include "libslic3r/Utils.hpp"
 #include "libslic3r/Technologies.hpp"
 #include "libslic3r/Tesselate.hpp"
+#include "libslic3r/TriangleMeshSlicer.hpp"
 #include "libslic3r/PresetBundle.hpp"
 #include "3DScene.hpp"
 #include "BackgroundSlicingProcess.hpp"
@@ -8065,9 +8066,6 @@ void GLCanvas3D::_switch_toolbars_icon_filename()
         item = m_main_toolbar.get_item("layersediting");
         if (item) item->set_icon_filename(m_is_dark ? "toolbar_variable_layer_height_dark.svg" : "toolbar_variable_layer_height.svg");
 
-        item = m_main_toolbar.get_item("snapvn_b2o");
-        if (item) item->set_icon_filename(m_is_dark ? "snapvn_b2o_dark.svg" : "snapvn_b2o.svg");
-
         item = m_main_toolbar.get_item("snapvn_hollow");
         if (item) item->set_icon_filename(m_is_dark ? "snapvn_hollow_dark.svg" : "snapvn_hollow.svg");
 
@@ -8264,21 +8262,6 @@ bool GLCanvas3D::_init_main_toolbar()
     item.left.toggable = false;
     item.left.render_callback = nullptr;
     item.visibility_callback = GLToolbarItem::Default_Visibility_Callback;
-
-    item.name = "snapvn_b2o";
-    item.icon_filename = m_is_dark ? "snapvn_b2o_dark.svg" : "snapvn_b2o.svg";
-    item.tooltip = _utf8(wxString::FromUTF8("Chuyển đổi .3mf Bambu / Creality / Anycubic → Snapmaker U1 (Offline)"));
-    item.sprite_id++;
-    item.left.action_callback = [this]() {
-        if (m_canvas != nullptr)
-            m_canvas->CallAfter([]() {
-                if (wxGetApp().mainframe)
-                    wxGetApp().mainframe->snapvn_action_convert_b2o_3mf();
-            });
-    };
-    item.enabling_callback = []()->bool { return true; };
-    if (!m_main_toolbar.add_item(item))
-        return false;
 
     item.name = "snapvn_hollow";
     item.icon_filename = m_is_dark ? "snapvn_hollow_dark.svg" : "snapvn_hollow.svg";
@@ -8915,6 +8898,9 @@ bool GLCanvas3D::UpdateVolumeClippingState()
 
     if (m_use_clipping_planes) {
         m_volumes.set_z_range(-m_clipping_planes[0].get_data()[3], m_clipping_planes[1].get_data()[3]);
+    } else if (m_canvas_type == ECanvasType::CanvasView3D &&
+               m_snapvn_prepare_slider && !m_snapvn_prepare_slider->is_full_span()) {
+        m_volumes.set_z_range(m_snapvn_prepare_clip_low_z, m_snapvn_prepare_clip_high_z);
     } else {
         m_volumes.set_z_range(-FLT_MAX, FLT_MAX);
     }
@@ -9954,6 +9940,13 @@ void GLCanvas3D::_render_objects(GLVolumeCollection::ERenderType type, bool with
         shader->stop_using();
     }
 
+    if (type == GLVolumeCollection::ERenderType::Opaque &&
+        m_canvas_type == ECanvasType::CanvasView3D && !m_use_clipping_planes &&
+        m_snapvn_prepare_slider && !m_snapvn_prepare_slider->is_full_span() &&
+        m_snapvn_prepare_clip_high_z < FLT_MAX * 0.5f) {
+        _render_snapvn_prepare_section_cap(wxGetApp().plater()->get_camera());
+    }
+
     m_camera_clipping_plane = ClippingPlane::ClipsNothing();
 }
 
@@ -10122,6 +10115,8 @@ void GLCanvas3D::_render_overlays()
     //move gizmos behind of main
     _render_gizmos_overlay();
 
+    _render_snapvn_prepare_layer_slider();
+
     if (m_layers_editing.last_object_id >= 0 && m_layers_editing.object_max_z() > 0.0f)
         m_layers_editing.render_overlay(*this);
 
@@ -10148,6 +10143,168 @@ void GLCanvas3D::_render_overlays()
     m_labels.render(sorted_instances);
 
     _render_3d_navigator();
+}
+
+void GLCanvas3D::_render_snapvn_prepare_layer_slider()
+{
+    if (m_canvas_type != ECanvasType::CanvasView3D || m_use_clipping_planes)
+        return;
+    if (m_volumes.volumes.empty() || m_model == nullptr || m_model->objects.empty()) {
+        m_snapvn_prepare_last_max_z = 0.0f;
+        m_snapvn_prepare_last_layer_h = 0.0f;
+        m_snapvn_prepare_clip_low_z = -FLT_MAX;
+        m_snapvn_prepare_clip_high_z = FLT_MAX;
+        if (m_snapvn_prepare_slider)
+            m_snapvn_prepare_slider->SetSelectionSpan(0, m_snapvn_prepare_slider->GetMaxValue());
+        return;
+    }
+
+    float max_z = 0.0f;
+    for (const GLVolume* v : m_volumes.volumes) {
+        if (v != nullptr && !v->is_modifier)
+            max_z = std::max(max_z, static_cast<float>(v->transformed_bounding_box().max.z()));
+    }
+    if (max_z <= 0.1f)
+        return;
+
+    float layer_h = 0.20f;
+    if (wxGetApp().preset_bundle != nullptr) {
+        const auto& cfg = wxGetApp().preset_bundle->prints.get_edited_preset().config;
+        if (const auto* opt = cfg.option<ConfigOptionFloat>("layer_height")) {
+            layer_h = std::clamp(static_cast<float>(opt->value), 0.04f, 1.0f);
+        }
+    }
+
+    // Use the EXACT native Preview IMSlider (vertical double-handle slider with +, -, layers & Z height)
+    if (!m_snapvn_prepare_slider) {
+        m_snapvn_prepare_slider = std::make_unique<IMSlider>(0, 0, 0, 100, wxSL_VERTICAL);
+        m_snapvn_prepare_slider->init_texture();
+        m_snapvn_prepare_slider->set_menu_enable(false);
+        m_snapvn_prepare_slider->SetDrawMode(dmRegular);
+        m_snapvn_prepare_slider->on_change_color_mode(m_is_dark);
+        m_snapvn_prepare_slider_inited = true;
+    }
+
+    if (std::abs(max_z - m_snapvn_prepare_last_max_z) > 0.05f ||
+        std::abs(layer_h - m_snapvn_prepare_last_layer_h) > 0.005f) {
+        std::vector<double> layers_z;
+        const int count = std::max(2, static_cast<int>(std::ceil(max_z / layer_h)));
+        layers_z.reserve(count);
+        for (int i = 1; i <= count; ++i) {
+            layers_z.push_back(std::min(static_cast<double>(max_z), static_cast<double>(i) * static_cast<double>(layer_h)));
+        }
+        m_snapvn_prepare_slider->SetSliderValues(layers_z);
+        m_snapvn_prepare_slider->SetMaxValue(static_cast<int>(layers_z.size()) - 1);
+        m_snapvn_prepare_slider->SetSelectionSpan(0, static_cast<int>(layers_z.size()) - 1);
+        m_snapvn_prepare_last_max_z = max_z;
+        m_snapvn_prepare_last_layer_h = layer_h;
+        m_snapvn_prepare_clip_low_z = -FLT_MAX;
+        m_snapvn_prepare_clip_high_z = FLT_MAX;
+    }
+
+    m_snapvn_prepare_slider->on_change_color_mode(m_is_dark);
+    const Size csz = get_canvas_size();
+    m_snapvn_prepare_slider->render(csz.get_width(), csz.get_height());
+
+    const float new_low_z = m_snapvn_prepare_slider->is_lower_at_min()
+        ? -FLT_MAX
+        : std::max(0.0f, static_cast<float>(m_snapvn_prepare_slider->GetLowerValueD()) - layer_h);
+    const float new_high_z = m_snapvn_prepare_slider->is_higher_at_max()
+        ? FLT_MAX
+        : static_cast<float>(m_snapvn_prepare_slider->GetHigherValueD());
+
+    if (std::abs(new_low_z - m_snapvn_prepare_clip_low_z) > 1e-4f ||
+        std::abs(new_high_z - m_snapvn_prepare_clip_high_z) > 1e-4f ||
+        m_snapvn_prepare_slider->is_dirty()) {
+        m_snapvn_prepare_clip_low_z = new_low_z;
+        m_snapvn_prepare_clip_high_z = new_high_z;
+        m_snapvn_prepare_slider->set_as_dirty(false);
+        set_as_dirty();
+    }
+}
+
+void GLCanvas3D::_render_snapvn_prepare_section_cap(const Camera& camera)
+{
+    if (m_model == nullptr || m_volumes.volumes.empty())
+        return;
+
+    const float z_cut = m_snapvn_prepare_clip_high_z;
+    double bb_hash = 0.0;
+    for (const GLVolume* v : m_volumes.volumes) {
+        if (!v || v->is_modifier || !v->is_active)
+            continue;
+        const BoundingBoxf3 bb = v->transformed_bounding_box();
+        bb_hash += bb.min.x() * 1.1 + bb.min.y() * 2.3 + bb.min.z() * 3.7 +
+                   bb.max.x() * 5.1 + bb.max.y() * 7.3 + bb.max.z() * 11.7;
+    }
+
+    if (std::abs(m_snapvn_prepare_cap_z - z_cut) > 1e-3f ||
+        m_snapvn_prepare_cap_vol_count != m_volumes.volumes.size() ||
+        std::abs(m_snapvn_prepare_cap_bb_hash - bb_hash) > 1e-3) {
+        m_snapvn_prepare_cap_model.reset();
+        m_snapvn_prepare_cap_z = z_cut;
+        m_snapvn_prepare_cap_vol_count = m_volumes.volumes.size();
+        m_snapvn_prepare_cap_bb_hash = bb_hash;
+
+        GLModel::Geometry init_data;
+        init_data.format = { GLModel::Geometry::EPrimitiveType::Triangles, GLModel::Geometry::EVertexLayout::P3 };
+        init_data.color = { 0.0f, 0.78f, 0.68f, 1.0f }; // Solid Snapmaker teal section plane
+
+        for (const GLVolume* v : m_volumes.volumes) {
+            if (!v || v->is_modifier || !v->is_active)
+                continue;
+            const int oi = v->object_idx();
+            const int vi = v->volume_idx();
+            if (oi < 0 || oi >= static_cast<int>(m_model->objects.size()))
+                continue;
+            const ModelObject* mo = m_model->objects[oi];
+            if (!mo || vi < 0 || vi >= static_cast<int>(mo->volumes.size()))
+                continue;
+            const ModelVolume* mv = mo->volumes[vi];
+            if (!mv || !mv->is_model_part() || mv->mesh().empty())
+                continue;
+
+            const BoundingBoxf3 bb = v->transformed_bounding_box();
+            if (z_cut < bb.min.z() - 0.01 || z_cut > bb.max.z() + 0.01)
+                continue;
+
+            try {
+                MeshSlicingParamsEx slicing_params;
+                slicing_params.trafo = v->world_matrix();
+                slicing_params.closing_radius = 0.0004f;
+                std::vector<ExPolygons> slices = slice_mesh_ex(mv->mesh().its, { z_cut }, slicing_params);
+                if (!slices.empty() && !slices[0].empty()) {
+                    const Pointf3s tris = triangulate_expolygons_3d(slices[0], static_cast<double>(z_cut) - 0.002, false);
+                    const unsigned int base = static_cast<unsigned int>(init_data.vertices_count());
+                    init_data.reserve_vertices(init_data.vertices_count() + tris.size());
+                    init_data.reserve_indices(init_data.indices_count() + tris.size());
+                    for (const Vec3d& pt : tris)
+                        init_data.add_vertex((Vec3f)pt.cast<float>());
+                    for (unsigned int k = 0; k + 2 < static_cast<unsigned int>(tris.size()); k += 3)
+                        init_data.add_triangle(base + k, base + k + 1, base + k + 2);
+                }
+            } catch (...) {}
+        }
+
+        if (!init_data.is_empty())
+            m_snapvn_prepare_cap_model.init_from(std::move(init_data));
+    }
+
+    if (!m_snapvn_prepare_cap_model.is_initialized())
+        return;
+
+    GLShaderProgram* shader = wxGetApp().get_shader("flat");
+    if (shader == nullptr)
+        return;
+
+    glsafe(::glEnable(GL_DEPTH_TEST));
+    glsafe(::glDisable(GL_CULL_FACE));
+    shader->start_using();
+    shader->set_uniform("view_model_matrix", camera.get_view_matrix());
+    shader->set_uniform("projection_matrix", camera.get_projection_matrix());
+    m_snapvn_prepare_cap_model.render();
+    shader->stop_using();
+    glsafe(::glEnable(GL_CULL_FACE));
 }
 
 void GLCanvas3D::_render_style_editor()

@@ -70,7 +70,7 @@ void BBLTopbarArt::DrawLabel(wxDC& dc, wxWindow* wnd, const wxAuiToolBarItem& it
 
 void BBLTopbarArt::DrawBackground(wxDC& dc, wxWindow* wnd, const wxRect& rect)
 {
-    dc.SetBrush(wxBrush(wxColour(114, 124, 136))); // Metallic Silver #727C88
+    dc.SetBrush(wxBrush(wxColour(38, 46, 48)));
     wxRect clipRect = rect;
     clipRect.y -= 8;
     clipRect.height += 8;

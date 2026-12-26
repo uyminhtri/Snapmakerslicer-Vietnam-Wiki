@@ -1,3 +1,7 @@
+#if defined(_WIN32) && !defined(HAS_WIN10SDK)
+#define HAS_WIN10SDK 1
+#endif
+
 #ifdef HAS_WIN10SDK
 
 #ifndef NOMINMAX
@@ -9,10 +13,10 @@
 // for ComPtr
 #include <wrl/client.h>
 
-// from C:/Program Files (x86)/Windows Kits/10/Include/10.0.17134.0/
-#include <winrt/robuffer.h>
-#include <winrt/windows.storage.provider.h>
-#include <winrt/windows.graphics.printing3d.h>
+// from C:/Program Files (x86)/Windows Kits/10/Include/10.0.26100.0/winrt
+#include <robuffer.h>
+#include <windows.storage.provider.h>
+#include <windows.graphics.printing3d.h>
 
 #include "FixModelByWin10.hpp"
 
@@ -423,8 +427,9 @@ bool fix_model_by_win10_sdk_gui(ModelObject &model_object, int volume_idx, GUI::
     while (! finished) {
 		std::unique_lock<std::mutex> lock(mtx);
 		condition.wait_for(lock, std::chrono::milliseconds(250), [&progress]{ return progress.updated; });
-		// decrease progress.percent value to avoid closing of the progress dialog
-		if (!progress_dialog.Update(progress.percent-1, msg_header + _(progress.message)))
+		// clamp progress to [0, 99] so initial 0% doesn't pass -1 to ProgressDialog::Update() and cancel repair
+		const int clamped_pct = std::max(0, std::min(progress.percent - 1, 99));
+		if (!progress_dialog.Update(clamped_pct, msg_header + _(progress.message)))
 			canceled = true;
 		else
 			progress_dialog.Fit();
@@ -440,6 +445,72 @@ bool fix_model_by_win10_sdk_gui(ModelObject &model_object, int volume_idx, GUI::
 	}
 	worker_thread.join();
 	return !canceled;
+}
+
+bool fix_model_by_win10_sdk_silent(ModelObject &model_object, int volume_idx, std::string &fix_result)
+{
+	std::vector<ModelVolume*> volumes;
+	if (volume_idx == -1)
+		volumes = model_object.volumes;
+	else if (volume_idx >= 0 && volume_idx < static_cast<int>(model_object.volumes.size()))
+		volumes.emplace_back(model_object.volumes[volume_idx]);
+	if (volumes.empty()) {
+		fix_result = "No volumes to repair";
+		return false;
+	}
+
+	bool success = false;
+	std::string err_msg;
+	auto worker_thread = boost::thread([&model_object, &volumes, &success, &err_msg]() {
+		try {
+			std::vector<TriangleMesh> meshes_repaired;
+			meshes_repaired.reserve(volumes.size());
+			for (size_t ivolume = 0; ivolume < volumes.size(); ++ivolume) {
+				boost::filesystem::path path_src = boost::filesystem::temp_directory_path() / boost::filesystem::unique_path();
+				path_src += ".3mf";
+				Model model;
+				ModelObject *mo = model.add_object();
+				mo->add_volume(*volumes[ivolume]);
+				mo->volumes.back()->set_transformation(Geometry::Transformation());
+				mo->add_instance();
+				if (!Slic3r::store_3mf(path_src.string().c_str(), &model, nullptr, false, nullptr, false)) {
+					boost::filesystem::remove(path_src);
+					throw Slic3r::RuntimeError(L("Exporting 3mf file failed"));
+				}
+				model.clear_objects();
+				model.clear_materials();
+				boost::filesystem::path path_dst = boost::filesystem::temp_directory_path() / boost::filesystem::unique_path();
+				path_dst += ".3mf";
+				fix_model_by_win10_sdk(path_src.string().c_str(), path_dst.string(),
+					[](const char*, unsigned) {}, []() {});
+				boost::filesystem::remove(path_src);
+
+				DynamicPrintConfig config;
+				ConfigSubstitutionContext config_substitutions{ ForwardCompatibilitySubstitutionRule::EnableSilent };
+				bool loaded = Slic3r::load_3mf(path_dst.string().c_str(), config, config_substitutions, &model, false);
+				boost::filesystem::remove(path_dst);
+				if (!loaded)
+					throw Slic3r::RuntimeError(L("Import 3mf file failed"));
+				if (model.objects.empty() || model.objects.front()->volumes.empty())
+					throw Slic3r::RuntimeError(L("Repaired 3mf file is empty"));
+				meshes_repaired.emplace_back(std::move(model.objects.front()->volumes.front()->mesh()));
+			}
+			for (size_t i = 0; i < volumes.size(); ++i) {
+				volumes[i]->set_mesh(std::move(meshes_repaired[i]));
+				volumes[i]->calculate_convex_hull();
+				volumes[i]->invalidate_convex_hull_2d();
+				volumes[i]->set_new_unique_id();
+			}
+			model_object.invalidate_bounding_box();
+			success = true;
+		} catch (std::exception &ex) {
+			success = false;
+			err_msg = ex.what();
+		}
+	});
+	worker_thread.join();
+	fix_result = success ? "" : err_msg;
+	return success;
 }
 
 } // namespace Slic3r
