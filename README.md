@@ -1,11 +1,15 @@
 # Snapmaker Orca VN (Native C++ · Snapmaker U1 Edition)
 
+[🇻🇳 Tiếng Việt](#tiếng-việt) · [🇬🇧 English](#english)
+
+## Tiếng Việt
+
 Phiên bản **Snapmaker Orca VN** biên dịch trực tiếp từ mã nguồn C++ của **Snapmaker/OrcaSlicer v2.4.3**, giữ nguyên **giao diện Dark Mode gốc**, Việt hoá toàn bộ (kèm Wiki tiếng Việt), cô lập dữ liệu riêng tại `%APPDATA%\Snapmakerslicer-Vietnam` (không đụng bản gốc), và tích hợp sẵn loạt công cụ nâng cao cho **Snapmaker U1**.
 
-## Tải bộ cài đặt Windows x64 (`.exe`)
+### Tải bộ cài đặt Windows x64 (`.exe`)
 **[Tải bộ cài Windows x64 v2.4.3.1 (145,1 MB)](https://github.com/uyminhtri/Snapmakerslicer-Vietnam-Wiki/releases/download/v2.4.3.1-vn/Snapmaker-Orca-VN-v2.4.3.1-Setup-x64.exe)**
 
-## Tải ứng dụng Android Mobile (`.apk`)
+### Tải ứng dụng Android Mobile (`.apk`)
 **[Tải APK Android v2.4.3.1 (5,69 MB · ARM64 / ARMv7)](https://github.com/uyminhtri/Snapmakerslicer-Vietnam-Wiki/releases/download/v2.4.3.1-vn/Snapmaker-Orca-VN-Mobile-v2.4.3.1.apk)**
 
 [Releases – bản mới nhất](https://github.com/uyminhtri/Snapmakerslicer-Vietnam-Wiki/releases/latest) · [Tất cả phiên bản](https://github.com/uyminhtri/Snapmakerslicer-Vietnam-Wiki/releases)
@@ -14,9 +18,9 @@ Phiên bản **Snapmaker Orca VN** biên dịch trực tiếp từ mã nguồn C
 
 - Bộ cài **Inno Setup 6** tự tạo shortcut Desktop/Start Menu với `--datadir "%APPDATA%\Snapmakerslicer-Vietnam"` và tuỳ chọn đăng ký mở nhanh từ web (`bambustudio://`, `bambustudioopen://`, `orcaslicer://`, `snapmakerorca://`).
 
-## Lịch sử phát hành
+### Lịch sử phát hành
 
-### v2.4.3.1-vn · Bản vá Windows x64 & Android APK
+#### v2.4.3.1-vn · Bản vá Windows x64 & Android APK
 
 - **Windows · Lưu dự án:** mở hộp thoại **Lưu thành** cho dự án tạm sau chuyển đổi B2O và xử lý thêm lỗi khi xuất 3MF.
 - **Windows · Chuẩn bị:** hoãn dựng lại mặt cắt trong lúc kéo hoặc biến đổi mẫu để giảm giật.
@@ -25,7 +29,7 @@ Phiên bản **Snapmaker Orca VN** biên dịch trực tiếp từ mã nguồn C
 - **Android APK · Xem trước 3D & Tháp xả:** xuất preview nhị phân dạng dải tường 3D có đổ bóng + màu nhựa thật, phân bổ ngân sách đều mọi lớp (không mất nửa trên), hiển thị Tháp xả nhựa nguyên khối kèm Brim & gân X, sửa đường chống đỡ nối tắt và tách nút bật/tắt **Chống đỡ** / **Tháp xả**.
 - **Android APK · Di chuyển Tháp xả:** thêm nút **Tháp xả**, thẻ chỉnh X/Y/Rộng/Brim, 4 nút góc nhanh và kéo tháp xả trực tiếp bằng tay ngay trong tab **Chuẩn bị**.
 
-### v2.4.3-vn · Tính năng ban đầu
+#### v2.4.3-vn · Tính năng ban đầu
 
 1. **Giao diện Dark Mode Tiếng Việt đầy đủ (`4,712` chuỗi) + Wiki tiếng Việt**
    - Mặc định mở bằng tiếng Việt (`vi_VN`), khôi phục màu Dark Mode gốc sắc nét dễ nhìn.
@@ -49,6 +53,67 @@ Phiên bản **Snapmaker Orca VN** biên dịch trực tiếp từ mã nguồn C
 7. **Tab `MakerWorld` & `Snapmaker Space` (WebView2)**
    - Hỗ trợ **Single-Instance Forwarding**: bấm mở từ trình duyệt ngoài tự nạp thẳng vào cửa sổ đang mở.
 
-## Yêu cầu hệ thống
+### Yêu cầu hệ thống
 - Windows 10 / 11 (64-bit)
 - Microsoft Edge WebView2 Runtime (thường có sẵn trên Windows 10/11)
+- Android 8.0 trở lên (API 26+) cho bản `.apk` (ARM64 / ARMv7)
+
+---
+
+## English
+
+**Snapmaker Orca VN** is compiled natively from the **Snapmaker/OrcaSlicer v2.4.3** C++ source code. It preserves the **original Dark Mode UI**, adds full Vietnamese localization (with a Vietnamese Wiki), isolates its user data at `%APPDATA%\Snapmakerslicer-Vietnam` (leaving the original installation untouched), and includes built-in enhancements tailored for the **Snapmaker U1**.
+
+### Downloads
+
+#### Windows x64 Installer (`.exe`)
+**[Download Windows x64 Installer v2.4.3.1 (145.1 MB)](https://github.com/uyminhtri/Snapmakerslicer-Vietnam-Wiki/releases/download/v2.4.3.1-vn/Snapmaker-Orca-VN-v2.4.3.1-Setup-x64.exe)**
+
+#### Android Mobile App (`.apk`)
+**[Download Android APK v2.4.3.1 (5.69 MB · ARM64 / ARMv7)](https://github.com/uyminhtri/Snapmakerslicer-Vietnam-Wiki/releases/download/v2.4.3.1-vn/Snapmaker-Orca-VN-Mobile-v2.4.3.1.apk)**
+
+[Latest Release](https://github.com/uyminhtri/Snapmakerslicer-Vietnam-Wiki/releases/latest) · [All Releases](https://github.com/uyminhtri/Snapmakerslicer-Vietnam-Wiki/releases)
+
+Close the application before installing an update over an existing copy. On GitHub, download the `.exe` or `.apk` file under **Assets** (the two **Source code** archives contain source files only).
+
+- The **Inno Setup 6** installer creates Desktop/Start Menu shortcuts using `--datadir "%APPDATA%\Snapmakerslicer-Vietnam"` and optionally registers browser launch protocols (`bambustudio://`, `bambustudioopen://`, `orcaslicer://`, `snapmakerorca://`).
+
+### Release History
+
+#### v2.4.3.1-vn · Windows x64 & Android APK Patch
+
+- **Windows · Project Saving:** opens **Save As** for temporary projects created after B2O conversion and adds safer error handling during 3MF export.
+- **Windows · Prepare Viewport:** defers cross-section rebuilds while dragging or transforming models to reduce UI stutter.
+- **Windows · Multicolor:** adds editable **Prime Tower Rib Width** for Rib and Cone wall modes and clamps cone flare and rib length to stay within the build plate. Check tower and brim placement in **Preview** before printing.
+- **Android APK · `.3mf` Colors:** decodes full `paint_color` subdivision trees, reads per-object/part `extruder` mappings from `Metadata/model_settings.config`, supports `colorgroup`/`pid`/`p1` and an 8-color filament palette; packs vertices into a compact 16-byte layout (preserving 100% of original triangles).
+- **Android APK · 3D Preview & Prime Tower:** streams binary preview data (`preview/mesh.bin` + `preview/lines.bin`) as shaded 3D wall strips using actual filament colors, distributes the preview budget evenly across all layers (no missing upper section), renders the solid Prime Tower with brim and X reinforcement ribs, fixes shortcut support lines, and separates **Support** / **Prime Tower** toggles.
+- **Android APK · Movable Prime Tower:** adds a **Prime Tower** toolbar button, X/Y/Width/Brim controls, 4 quick bed-corner presets, and direct touch-dragging on the build plate in the **Prepare** tab.
+
+#### v2.4.3-vn · Initial Features
+
+1. **Full Vietnamese Dark Mode UI (`4,712` strings) + Vietnamese Wiki**
+   - Defaults to Vietnamese (`vi_VN`) while restoring the crisp original Dark Mode theme.
+   - Setting Wiki links automatically open translated Vietnamese documentation.
+2. **Offline Mini AI Assistant (`SnapVN-3DPrint-Mini v1.0`)**
+   - Neural TF-IDF Softmax model (`35` 3D-printing intents, `448` training samples, `2,188` features) running in `< 2 ms` inside the **AI Assistant** tab (Gemini-style dark chat UI).
+   - Understands accented/unaccented Vietnamese and English, supports multi-intent queries, tracks material and nozzle context, and attaches live 3D model scan metrics.
+3. **100% Offline `.3mf` Converter (`SnapVN_B2OConverter.hpp` + `SnapVN_B2ODialog.hpp`)**
+   - Automatically detects `.3mf` files from **Bambu Studio, Creality Print, Anycubic, and PrusaSlicer** and prompts with conversion options before importing into **Snapmaker U1**.
+   - Preserves print settings (`from = "project"` + `different_settings_to_system`), syncs `nozzle_diameter` across all 4 toolheads, strips invalid `solid_infill_filament: 0`, centers models on the `270×270 mm` bed, and keeps `paint_color` data intact.
+4. **Layer Slider + Flat Cross-Section in the `Prepare` Tab**
+   - Integrates Preview's native `IMSlider` directly in **Prepare** and renders an exact teal flat cross-section cap matched to the model (`slice_mesh_ex` + depth test + live position/scale updates).
+5. **Color-Preserving Hollow, Cut & Autofix / Fix Model**
+   - **Hollow (OpenVDB SDF):** real-millimeter wall thickness while keeping 100% of painted outer-shell colors.
+   - **Cut & Autofix (`SnapVNTriangleSelector`):** extracts geometric sub-triangles via `FacetsAnnotation::get_facets()` and subdivides cut/remeshed faces to retain color bands even on low-poly meshes.
+   - **Native Windows 3D Printing SDK (Netfabb):** compiled with `HAS_WIN10SDK` and silent background repair (`fix_model_by_win10_sdk_silent`) to fix non-manifold edges without cancellation dialogs.
+6. **Snapmaker U1 Profile Optimizations**
+   - **Adaptive Bed Mesh:** `BED_MESH_CALIBRATE ADAPTIVE=1 ADAPTIVE_MARGIN=5` across all 4 nozzle sizes (`0.2 / 0.4 / 0.6 / 0.8`).
+   - **Anti-Break Multicolor Prime Tower (Creality / Cone + Rib + Brim chamfer)** enabled by default, plus a one-tap apply button in the AI Assistant tab.
+   - **High Overhangs:** tuned speeds (`50 / 30 / 20 / 10 mm/s`), `overhang_reverse`, `extra_perimeters_on_overhangs`, `100%` cooling fan, and `Tree(auto)` supports.
+7. **`MakerWorld` & `Snapmaker Space` Tabs (WebView2)**
+   - Supports **Single-Instance Forwarding**: opening links from an external browser imports directly into the currently running window.
+
+### System Requirements
+- Windows 10 / 11 (64-bit)
+- Microsoft Edge WebView2 Runtime (typically pre-installed on Windows 10/11)
+- Android 8.0+ (API 26+) for the `.apk` build (ARM64 / ARMv7)
