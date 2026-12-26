@@ -857,10 +857,10 @@ void ConfigManipulation::toggle_print_fff_options(DynamicPrintConfig *config, co
     WipeTowerWallType wipe_tower_wall_type = config->opt_enum<WipeTowerWallType>("wipe_tower_wall_type");
     toggle_line("wipe_tower_cone_angle", have_prime_tower && !is_BBL_Printer && wipe_tower_wall_type == WipeTowerWallType::wtwCone);
     toggle_line("wipe_tower_extra_rib_length", have_prime_tower && !is_BBL_Printer && wipe_tower_wall_type == WipeTowerWallType::wtwRib);
-    toggle_line("wipe_tower_rib_width", have_prime_tower && !is_BBL_Printer && wipe_tower_wall_type == WipeTowerWallType::wtwRib);
+    toggle_line("wipe_tower_rib_width", have_prime_tower && !is_BBL_Printer && (wipe_tower_wall_type == WipeTowerWallType::wtwRib || wipe_tower_wall_type == WipeTowerWallType::wtwCone));
     toggle_line("wipe_tower_fillet_wall", have_prime_tower && !is_BBL_Printer && wipe_tower_wall_type == WipeTowerWallType::wtwRib);
     
-    toggle_field("prime_tower_width", have_prime_tower && wipe_tower_wall_type != WipeTowerWallType::wtwRib);
+    toggle_field("prime_tower_width", have_prime_tower);
 
     toggle_line("wipe_tower_wall_gap", have_prime_tower);
     toggle_line("prime_tower_enable_framework", have_prime_tower);

@@ -3037,6 +3037,8 @@ WipeTower::ToolChangeResult WipeTower2::finish_layer_new(bool extrude_perimeter,
 std::pair<double, double> WipeTower2::get_wipe_tower_cone_base(double width, double height, double depth, double angle_deg)
 {
     double R             = std::tan(Geometry::deg2rad(angle_deg / 2.)) * height;
+    const double max_R   = std::max(24.0, std::max(width, depth) * 1.25);
+    R                    = std::min(R, max_R);
     double fake_width    = 0.66 * width;
     double diag          = std::hypot(fake_width / 2., depth / 2.);
     double support_scale = 1.;
@@ -3046,6 +3048,7 @@ std::pair<double, double> WipeTower2::get_wipe_tower_cone_base(double width, dou
         double tan    = depth / w;
         double t      = (R - diag) * sin;
         support_scale = (w / 2. + t / tan + t * tan) / (w / 2.);
+        support_scale = std::min(support_scale, 2.2);
     }
     return std::make_pair(R, support_scale);
 }
@@ -3232,10 +3235,10 @@ void WipeTower2::plan_tower_new()
         get_all_wall_skip_points();
 
     float diagonal = sqrt(m_wipe_tower_depth * m_wipe_tower_depth + m_wipe_tower_width * m_wipe_tower_width);
+    m_rib_width = std::clamp(m_rib_width, 0.f, std::max(12.f, std::max(m_wipe_tower_depth, m_wipe_tower_width)));
     m_rib_length = std::max({ m_rib_length, diagonal });
     m_rib_length += m_extra_rib_length;
-    m_rib_length = std::max(diagonal, m_rib_length);
-    m_rib_width = std::min(m_rib_width, std::min(m_wipe_tower_depth, m_wipe_tower_width) / 2.f); // Ensure that the rib wall of the wipetower are attached to the infill.
+    m_rib_length = std::clamp(m_rib_length, diagonal, diagonal + std::min(60.f, std::max(0.f, m_rib_width * 2.f + std::max(0.f, m_extra_rib_length))));
 }
 
 void WipeTower2::save_on_last_wipe()
@@ -4001,6 +4004,10 @@ Polygon WipeTower2::generate_support_cone_wall(
                    m_layer_info->z; // the former should actually work in both cases, but let's stay on the safe side (the 2.6.0 is close)
 
     double r      = std::tan(Geometry::deg2rad(m_wipe_tower_cone_angle / 2.f)) * (m_wipe_tower_height - z);
+    const double max_r = (m_rib_width > 0.1f)
+        ? (0.5 * std::max(m_wipe_tower_width, m_wipe_tower_depth) + static_cast<double>(m_rib_width))
+        : R;
+    r = std::min(r, max_r);
     Vec2f  center = (wt_box.lu + wt_box.rd) / 2.;
     double w      = wt_box.lu.y() - wt_box.ld.y();
     enum Type { Arc, Corner, ArcStart, ArcEnd };

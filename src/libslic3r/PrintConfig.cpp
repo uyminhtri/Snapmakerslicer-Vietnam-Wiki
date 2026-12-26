@@ -6394,7 +6394,8 @@ void PrintConfigDef::init_fff_params()
     def->tooltip  = L("Positive values can increase the size of the rib wall, while negative values can reduce the size. "
                        "However, the size of the rib wall can not be smaller than that determined by the cleaning volume.");
     def->sidetext = "mm";	// milimeters, don't need translation
-    def->max      = 300;
+    def->min      = -50;
+    def->max      = 120;
     def->mode     = comAdvanced;
     def->set_default_value(new ConfigOptionFloat(4));
 
@@ -6404,7 +6405,8 @@ void PrintConfigDef::init_fff_params()
     def->sidetext = "mm";	// milimeters, don't need translation
     def->mode     = comAdvanced;
     def->min      = 0;
-    def->set_default_value(new ConfigOptionFloat(10));
+    def->max      = 80;
+    def->set_default_value(new ConfigOptionFloat(8));
 
     def          = this->add("wipe_tower_fillet_wall", coBool);
     def->label   = L("Fillet wall");

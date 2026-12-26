@@ -2458,6 +2458,8 @@ void GLCanvas3D::on_change_color_mode(bool is_dark, bool reinit) {
     IMSlider* m_moves_slider = get_gcode_viewer().get_moves_slider();
     m_layers_slider->on_change_color_mode(is_dark);
     m_moves_slider->on_change_color_mode(is_dark);
+    if (m_snapvn_prepare_slider)
+        m_snapvn_prepare_slider->on_change_color_mode(is_dark);
     // Partplate
     wxGetApp().plater()->get_partplate_list().on_change_color_mode(is_dark);
     // Plates toolbar - Reload All Stats button images
@@ -7510,10 +7512,18 @@ static void debug_output_thumbnail(const ThumbnailData& thumbnail_data)
 }
 #endif // ENABLE_THUMBNAIL_GENERATOR_DEBUG_OUTPUT
 
+static bool s_snapvn_rendering_thumbnail = false;
+
 void GLCanvas3D::render_thumbnail_internal(ThumbnailData& thumbnail_data, const ThumbnailsParams& thumbnail_params,
     PartPlateList& partplate_list, ModelObjectPtrs& model_objects, const GLVolumeCollection& volumes, std::vector<ColorRGBA>& extruder_colors,
     GLShaderProgram* shader, Camera::EType camera_type, bool use_top_view, bool for_picking, bool ban_light, ThumbnailView view)
 {
+    struct ThumbFlagGuard {
+        bool& flag;
+        explicit ThumbFlagGuard(bool& f) : flag(f) { flag = true; }
+        ~ThumbFlagGuard() { flag = false; }
+    } _thumb_guard(s_snapvn_rendering_thumbnail);
+
     //BBS modify visible calc function
     int plate_idx = thumbnail_params.plate_id;
     PartPlate* plate = partplate_list.get_plate(plate_idx);
@@ -9941,6 +9951,7 @@ void GLCanvas3D::_render_objects(GLVolumeCollection::ERenderType type, bool with
     }
 
     if (type == GLVolumeCollection::ERenderType::Opaque &&
+        !s_snapvn_rendering_thumbnail &&
         m_canvas_type == ECanvasType::CanvasView3D && !m_use_clipping_planes &&
         m_snapvn_prepare_slider && !m_snapvn_prepare_slider->is_full_span() &&
         m_snapvn_prepare_clip_high_z < FLT_MAX * 0.5f) {
@@ -10152,59 +10163,82 @@ void GLCanvas3D::_render_snapvn_prepare_layer_slider()
     if (m_volumes.volumes.empty() || m_model == nullptr || m_model->objects.empty()) {
         m_snapvn_prepare_last_max_z = 0.0f;
         m_snapvn_prepare_last_layer_h = 0.0f;
+        m_snapvn_prepare_last_vol_count = 0;
         m_snapvn_prepare_clip_low_z = -FLT_MAX;
         m_snapvn_prepare_clip_high_z = FLT_MAX;
-        if (m_snapvn_prepare_slider)
+        if (m_snapvn_prepare_cap_model.is_initialized())
+            m_snapvn_prepare_cap_model.reset();
+        if (m_snapvn_prepare_slider) {
             m_snapvn_prepare_slider->SetSelectionSpan(0, m_snapvn_prepare_slider->GetMaxValue());
+            m_snapvn_prepare_slider->set_as_dirty(false);
+        }
         return;
     }
 
-    float max_z = 0.0f;
-    for (const GLVolume* v : m_volumes.volumes) {
-        if (v != nullptr && !v->is_modifier)
-            max_z = std::max(max_z, static_cast<float>(v->transformed_bounding_box().max.z()));
+    const bool is_dragging_now = m_mouse.dragging || m_gizmos.is_dragging();
+
+    float layer_h = (m_snapvn_prepare_last_layer_h > 0.0f) ? m_snapvn_prepare_last_layer_h : 0.20f;
+    if (!is_dragging_now) {
+        float max_z = 0.0f;
+        for (const GLVolume* v : m_volumes.volumes) {
+            if (v != nullptr && !v->is_modifier)
+                max_z = std::max(max_z, static_cast<float>(v->transformed_bounding_box().max.z()));
+        }
+        if (max_z <= 0.1f)
+            return;
+
+        layer_h = 0.20f;
+        if (wxGetApp().preset_bundle != nullptr) {
+            const auto& cfg = wxGetApp().preset_bundle->prints.get_edited_preset().config;
+            if (const auto* opt = cfg.option<ConfigOptionFloat>("layer_height")) {
+                layer_h = std::clamp(static_cast<float>(opt->value), 0.04f, 1.0f);
+            }
+        }
+
+        // Use the EXACT native Preview IMSlider (vertical double-handle slider with +, -, layers & Z height)
+        if (!m_snapvn_prepare_slider) {
+            m_snapvn_prepare_slider = std::make_unique<IMSlider>(0, 0, 0, 100, wxSL_VERTICAL);
+            m_snapvn_prepare_slider->init_texture();
+            m_snapvn_prepare_slider->set_menu_enable(false);
+            m_snapvn_prepare_slider->SetDrawMode(dmRegular);
+            m_snapvn_prepare_slider->on_change_color_mode(m_is_dark);
+            m_snapvn_prepare_slider_inited = true;
+        }
+
+        if (std::abs(max_z - m_snapvn_prepare_last_max_z) > 0.05f ||
+            std::abs(layer_h - m_snapvn_prepare_last_layer_h) > 0.005f ||
+            m_volumes.volumes.size() != m_snapvn_prepare_last_vol_count) {
+            m_snapvn_prepare_last_vol_count = m_volumes.volumes.size();
+            if (std::abs(max_z - m_snapvn_prepare_last_max_z) > 0.05f ||
+                std::abs(layer_h - m_snapvn_prepare_last_layer_h) > 0.005f) {
+                std::vector<double> layers_z;
+                const int count = std::max(2, static_cast<int>(std::ceil(max_z / layer_h)));
+                layers_z.reserve(count);
+                for (int i = 1; i <= count; ++i) {
+                    layers_z.push_back(std::min(static_cast<double>(max_z), static_cast<double>(i) * static_cast<double>(layer_h)));
+                }
+                m_snapvn_prepare_slider->SetSliderValues(layers_z);
+                m_snapvn_prepare_slider->SetMaxValue(static_cast<int>(layers_z.size()) - 1);
+                m_snapvn_prepare_slider->SetSelectionSpan(0, static_cast<int>(layers_z.size()) - 1);
+                m_snapvn_prepare_slider->set_as_dirty(false);
+                m_snapvn_prepare_last_max_z = max_z;
+                m_snapvn_prepare_last_layer_h = layer_h;
+                m_snapvn_prepare_clip_low_z = -FLT_MAX;
+                m_snapvn_prepare_clip_high_z = FLT_MAX;
+                if (m_snapvn_prepare_cap_model.is_initialized())
+                    m_snapvn_prepare_cap_model.reset();
+            }
+        }
     }
-    if (max_z <= 0.1f)
+
+    if (!m_snapvn_prepare_slider)
         return;
 
-    float layer_h = 0.20f;
-    if (wxGetApp().preset_bundle != nullptr) {
-        const auto& cfg = wxGetApp().preset_bundle->prints.get_edited_preset().config;
-        if (const auto* opt = cfg.option<ConfigOptionFloat>("layer_height")) {
-            layer_h = std::clamp(static_cast<float>(opt->value), 0.04f, 1.0f);
-        }
-    }
-
-    // Use the EXACT native Preview IMSlider (vertical double-handle slider with +, -, layers & Z height)
-    if (!m_snapvn_prepare_slider) {
-        m_snapvn_prepare_slider = std::make_unique<IMSlider>(0, 0, 0, 100, wxSL_VERTICAL);
-        m_snapvn_prepare_slider->init_texture();
-        m_snapvn_prepare_slider->set_menu_enable(false);
-        m_snapvn_prepare_slider->SetDrawMode(dmRegular);
-        m_snapvn_prepare_slider->on_change_color_mode(m_is_dark);
-        m_snapvn_prepare_slider_inited = true;
-    }
-
-    if (std::abs(max_z - m_snapvn_prepare_last_max_z) > 0.05f ||
-        std::abs(layer_h - m_snapvn_prepare_last_layer_h) > 0.005f) {
-        std::vector<double> layers_z;
-        const int count = std::max(2, static_cast<int>(std::ceil(max_z / layer_h)));
-        layers_z.reserve(count);
-        for (int i = 1; i <= count; ++i) {
-            layers_z.push_back(std::min(static_cast<double>(max_z), static_cast<double>(i) * static_cast<double>(layer_h)));
-        }
-        m_snapvn_prepare_slider->SetSliderValues(layers_z);
-        m_snapvn_prepare_slider->SetMaxValue(static_cast<int>(layers_z.size()) - 1);
-        m_snapvn_prepare_slider->SetSelectionSpan(0, static_cast<int>(layers_z.size()) - 1);
-        m_snapvn_prepare_last_max_z = max_z;
-        m_snapvn_prepare_last_layer_h = layer_h;
-        m_snapvn_prepare_clip_low_z = -FLT_MAX;
-        m_snapvn_prepare_clip_high_z = FLT_MAX;
-    }
-
-    m_snapvn_prepare_slider->on_change_color_mode(m_is_dark);
     const Size csz = get_canvas_size();
     m_snapvn_prepare_slider->render(csz.get_width(), csz.get_height());
+
+    if (m_snapvn_prepare_slider->is_full_span() && m_snapvn_prepare_cap_model.is_initialized())
+        m_snapvn_prepare_cap_model.reset();
 
     const float new_low_z = m_snapvn_prepare_slider->is_lower_at_min()
         ? -FLT_MAX
@@ -10214,18 +10248,23 @@ void GLCanvas3D::_render_snapvn_prepare_layer_slider()
         : static_cast<float>(m_snapvn_prepare_slider->GetHigherValueD());
 
     if (std::abs(new_low_z - m_snapvn_prepare_clip_low_z) > 1e-4f ||
-        std::abs(new_high_z - m_snapvn_prepare_clip_high_z) > 1e-4f ||
-        m_snapvn_prepare_slider->is_dirty()) {
+        std::abs(new_high_z - m_snapvn_prepare_clip_high_z) > 1e-4f) {
         m_snapvn_prepare_clip_low_z = new_low_z;
         m_snapvn_prepare_clip_high_z = new_high_z;
         m_snapvn_prepare_slider->set_as_dirty(false);
         set_as_dirty();
+    } else if (m_snapvn_prepare_slider->is_dirty()) {
+        m_snapvn_prepare_slider->set_as_dirty(false);
     }
 }
 
 void GLCanvas3D::_render_snapvn_prepare_section_cap(const Camera& camera)
 {
     if (m_model == nullptr || m_volumes.volumes.empty())
+        return;
+
+    // Skip expensive CPU mesh slicing while actively dragging/transforming a model or gizmo.
+    if (m_mouse.dragging || m_gizmos.is_dragging())
         return;
 
     const float z_cut = m_snapvn_prepare_clip_high_z;

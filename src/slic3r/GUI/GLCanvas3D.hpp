@@ -645,12 +645,14 @@ private:
     bool m_snapvn_prepare_slider_inited { false };
     float m_snapvn_prepare_last_max_z { 0.0f };
     float m_snapvn_prepare_last_layer_h { 0.0f };
+    size_t m_snapvn_prepare_last_vol_count { 0 };
     float m_snapvn_prepare_clip_low_z { -FLT_MAX };
     float m_snapvn_prepare_clip_high_z { FLT_MAX };
     GLModel m_snapvn_prepare_cap_model;
     float m_snapvn_prepare_cap_z { FLT_MAX };
     size_t m_snapvn_prepare_cap_vol_count { 0 };
     double m_snapvn_prepare_cap_bb_hash { 0.0 };
+    bool m_rendering_thumbnail { false };
     std::array<SlaCap, 2> m_sla_caps;
     std::string m_sidebar_field;
     // when true renders an extra frame by not resetting m_dirty to false

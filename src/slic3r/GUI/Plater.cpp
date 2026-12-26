@@ -18026,47 +18026,72 @@ void Plater::load_project(wxString const& filename2,
 // BBS: save logic
 int Plater::save_project(bool saveAs)
 {
-    //if (up_to_date(false, false)) // should we always save
-    //    return;
-    auto filename = get_project_filename(".3mf");
-    if (!saveAs && filename.IsEmpty())
-        saveAs = true;
-    if (saveAs)
-        filename = p->get_export_file(FT_3MF);
-    if (filename.empty())
-        return wxID_NO;
-    if (filename == "<cancel>")
-        return wxID_CANCEL;
-
-    //BBS export 3mf without gcode
-    if (export_3mf(into_path(filename), SaveStrategy::SplitModel | SaveStrategy::ShareMesh | SaveStrategy::FullPathSources) < 0) {
-        MessageDialog(this, _L("Failed to save the project.\nPlease check whether the folder exists online or if other programs open the project file."),
-            _L("Save project"), wxOK | wxICON_WARNING).ShowModal();
-        return wxID_CANCEL;
-    }
-
-    Slic3r::remove_backup(model(), false);
-
-    p->set_project_filename(filename);
-    BOOST_LOG_TRIVIAL(trace) << __FUNCTION__ << __LINE__ << " call set_project_filename: " << filename;
-
-    up_to_date(true, false);
-    up_to_date(true, true);
-
-    wxGetApp().update_saved_preset_from_current_preset();
-    reset_project_dirty_after_save();
     try {
-        json j;
-        boost::uintmax_t size = boost::filesystem::file_size(into_path(filename));
-        j["file_size"] = size;
-        j["file_name"] = std::string(filename.mb_str());
+        auto filename = get_project_filename(".3mf");
+        if (!saveAs && filename.IsEmpty())
+            saveAs = true;
+        if (!saveAs && !filename.IsEmpty()) {
+            const std::string fn_u8 = into_u8(filename);
+            if (fn_u8.find("snapvn_U1_") != std::string::npos ||
+                fn_u8.find("snapvn_raw_") != std::string::npos) {
+                saveAs = true;
+            } else {
+                boost::system::error_code ec;
+                const fs::path tmp_dir = fs::temp_directory_path(ec);
+                if (!ec && !tmp_dir.empty()) {
+                    const std::string tmp_u8 = tmp_dir.string();
+                    if (fn_u8.size() >= tmp_u8.size() &&
+                        boost::iequals(fn_u8.substr(0, tmp_u8.size()), tmp_u8)) {
+                        saveAs = true;
+                    }
+                }
+            }
+        }
+        if (saveAs)
+            filename = p->get_export_file(FT_3MF);
+        if (filename.empty())
+            return wxID_NO;
+        if (filename == "<cancel>")
+            return wxID_CANCEL;
 
-        NetworkAgent* agent = wxGetApp().getAgent();
+        //BBS export 3mf without gcode
+        if (export_3mf(into_path(filename), SaveStrategy::SplitModel | SaveStrategy::ShareMesh | SaveStrategy::FullPathSources) < 0) {
+            MessageDialog(this, _L("Failed to save the project.\nPlease check whether the folder exists online or if other programs open the project file."),
+                _L("Save project"), wxOK | wxICON_WARNING).ShowModal();
+            return wxID_CANCEL;
+        }
+
+        Slic3r::remove_backup(model(), false);
+
+        p->set_project_filename(filename);
+        BOOST_LOG_TRIVIAL(trace) << __FUNCTION__ << __LINE__ << " call set_project_filename: " << filename;
+
+        up_to_date(true, false);
+        up_to_date(true, true);
+
+        wxGetApp().update_saved_preset_from_current_preset();
+        reset_project_dirty_after_save();
+        try {
+            json j;
+            boost::uintmax_t size = boost::filesystem::file_size(into_path(filename));
+            j["file_size"] = size;
+            j["file_name"] = std::string(filename.mb_str());
+
+            NetworkAgent* agent = wxGetApp().getAgent();
+            (void)agent;
+        }
+        catch (...) {}
+
+        update_title_dirty_status();
+        return wxID_YES;
     }
-    catch (...) {}
-
-    update_title_dirty_status();
-    return wxID_YES;
+    catch (const std::exception& ex) {
+        BOOST_LOG_TRIVIAL(error) << "Plater::save_project exception: " << ex.what();
+        MessageDialog(this,
+            wxString::FromUTF8("Không thể lưu dự án (.3mf): ") + wxString::FromUTF8(ex.what()),
+            wxString::FromUTF8("Lưu dự án"), wxOK | wxICON_ERROR).ShowModal();
+        return wxID_CANCEL;
+    }
 }
 
 //BBS import model by model id
@@ -21349,8 +21374,12 @@ int Plater::export_3mf(const boost::filesystem::path& output_path, SaveStrategy 
             else {
                 BOOST_LOG_TRIVIAL(info) << __FUNCTION__ << boost::format(": re-generate thumbnail for plate %1%") % i;
                 const ThumbnailsParams thumbnail_params = { {}, false, true, true, true, i };
-                p->generate_thumbnail(p->partplate_list.get_plate(i)->thumbnail_data, THUMBNAIL_SIZE_3MF.first, THUMBNAIL_SIZE_3MF.second,
-                                    thumbnail_params, Camera::EType::Ortho);
+                try {
+                    p->generate_thumbnail(p->partplate_list.get_plate(i)->thumbnail_data, THUMBNAIL_SIZE_3MF.first, THUMBNAIL_SIZE_3MF.second,
+                                        thumbnail_params, Camera::EType::Ortho);
+                } catch (const std::exception& ex) {
+                    BOOST_LOG_TRIVIAL(error) << "export_3mf thumbnail error: " << ex.what();
+                }
             }
             thumbnails.push_back(thumbnail_data);
 
@@ -21361,8 +21390,12 @@ int Plater::export_3mf(const boost::filesystem::path& output_path, SaveStrategy 
             } else {
                 BOOST_LOG_TRIVIAL(info) << __FUNCTION__ << boost::format(": re-generate thumbnail for plate %1%") % i;
                 const ThumbnailsParams thumbnail_params = {{}, false, true, true, true, i};
-                p->generate_thumbnail(p->partplate_list.get_plate(i)->no_light_thumbnail_data, THUMBNAIL_SIZE_3MF.first, THUMBNAIL_SIZE_3MF.second,
-                    thumbnail_params, Camera::EType::Ortho,false,false,true);
+                try {
+                    p->generate_thumbnail(p->partplate_list.get_plate(i)->no_light_thumbnail_data, THUMBNAIL_SIZE_3MF.first, THUMBNAIL_SIZE_3MF.second,
+                        thumbnail_params, Camera::EType::Ortho,false,false,true);
+                } catch (const std::exception& ex) {
+                    BOOST_LOG_TRIVIAL(error) << "export_3mf no_light_thumbnail error: " << ex.what();
+                }
             }
             no_light_thumbnails.push_back(no_light_thumbnail_data);
             //ThumbnailData* calibration_data = &p->partplate_list.get_plate(i)->cali_thumbnail_data;
@@ -21379,8 +21412,12 @@ int Plater::export_3mf(const boost::filesystem::path& output_path, SaveStrategy 
             else {
                 BOOST_LOG_TRIVIAL(info) << __FUNCTION__ << boost::format(": re-generate top_thumbnail for plate %1%") % i;
                 const ThumbnailsParams thumbnail_params = { {}, false, true, false, true, i };
-                p->generate_thumbnail(p->partplate_list.get_plate(i)->top_thumbnail_data, THUMBNAIL_SIZE_3MF.first, THUMBNAIL_SIZE_3MF.second,
-                                    thumbnail_params, Camera::EType::Ortho, true, false);
+                try {
+                    p->generate_thumbnail(p->partplate_list.get_plate(i)->top_thumbnail_data, THUMBNAIL_SIZE_3MF.first, THUMBNAIL_SIZE_3MF.second,
+                                        thumbnail_params, Camera::EType::Ortho, true, false);
+                } catch (const std::exception& ex) {
+                    BOOST_LOG_TRIVIAL(error) << "export_3mf top_thumbnail error: " << ex.what();
+                }
             }
             top_thumbnails.push_back(top_thumbnail);
 
@@ -21392,8 +21429,12 @@ int Plater::export_3mf(const boost::filesystem::path& output_path, SaveStrategy 
             else {
                 BOOST_LOG_TRIVIAL(info) << __FUNCTION__ << boost::format(": re-generate pick_thumbnail for plate %1%") % i;
                 const ThumbnailsParams thumbnail_params = { {}, false, true, false, true, i };
-                p->generate_thumbnail(p->partplate_list.get_plate(i)->pick_thumbnail_data, THUMBNAIL_SIZE_3MF.first, THUMBNAIL_SIZE_3MF.second,
-                                    thumbnail_params, Camera::EType::Ortho, true, true);
+                try {
+                    p->generate_thumbnail(p->partplate_list.get_plate(i)->pick_thumbnail_data, THUMBNAIL_SIZE_3MF.first, THUMBNAIL_SIZE_3MF.second,
+                                        thumbnail_params, Camera::EType::Ortho, true, true);
+                } catch (const std::exception& ex) {
+                    BOOST_LOG_TRIVIAL(error) << "export_3mf pick_thumbnail error: " << ex.what();
+                }
             }
             picking_thumbnails.push_back(picking_thumbnail);
         }
@@ -21455,11 +21496,11 @@ int Plater::export_3mf(const boost::filesystem::path& output_path, SaveStrategy 
         for (auto it = plate_data->slice_filaments_info.begin(); it != plate_data->slice_filaments_info.end(); it++) {
             std::string display_filament_type;
             it->type  = cfg.get_filament_type(display_filament_type, it->id);
-            it->filament_id = filament_id_opt ? filament_id_opt->get_at(it->id) : "";
-            it->color = filament_color ? filament_color->get_at(it->id) : "#FFFFFF";
+            it->filament_id = (filament_id_opt && !filament_id_opt->values.empty()) ? filament_id_opt->get_at(it->id) : "";
+            it->color = (filament_color && !filament_color->values.empty()) ? filament_color->get_at(it->id) : "#FFFFFF";
             // save filament info used in curr plate
             int index = p->partplate_list.get_curr_plate_index();
-            if (store_params.id_bboxes.size() > index) {
+            if (index >= 0 && static_cast<size_t>(index) < store_params.id_bboxes.size() && store_params.id_bboxes[index] != nullptr) {
                 store_params.id_bboxes[index]->filament_ids.push_back(it->id);
                 store_params.id_bboxes[index]->filament_colors.push_back(it->color);
             }
@@ -21490,7 +21531,16 @@ int Plater::export_3mf(const boost::filesystem::path& output_path, SaveStrategy 
         }
     }
 
-    bool store_result = Slic3r::store_bbs_3mf(store_params);
+    bool store_result = false;
+    try {
+        store_result = Slic3r::store_bbs_3mf(store_params);
+    } catch (const std::exception& ex) {
+        BOOST_LOG_TRIVIAL(error) << "export_3mf store_bbs_3mf exception: " << ex.what();
+        store_result = false;
+    } catch (...) {
+        BOOST_LOG_TRIVIAL(error) << "export_3mf store_bbs_3mf unknown exception";
+        store_result = false;
+    }
     // reset designed info
     if (!has_design_info)
         p->model.design_info = nullptr;
