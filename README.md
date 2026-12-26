@@ -1,14 +1,26 @@
-# Snapmaker Orca VN v2.4.3 (Native C++ · Snapmaker U1 Edition)
+# Snapmaker Orca VN (Native C++ · Snapmaker U1 Edition)
 
 Phiên bản **Snapmaker Orca VN** biên dịch trực tiếp từ mã nguồn C++ của **Snapmaker/OrcaSlicer v2.4.3**, giữ nguyên **giao diện Dark Mode gốc**, Việt hoá toàn bộ (kèm Wiki tiếng Việt), cô lập dữ liệu riêng tại `%APPDATA%\Snapmakerslicer-Vietnam` (không đụng bản gốc), và tích hợp sẵn loạt công cụ nâng cao cho **Snapmaker U1**.
 
 ## Tải bộ cài đặt Windows x64 (`.exe`)
-👉 **[Tải Snapmaker-Orca-VN-v2.4.3-Setup-x64.exe (145.1 MB)](https://github.com/uyminhtri/Snapmakerslicer-Vietnam-Wiki/releases/download/v2.4.3-vn/Snapmaker-Orca-VN-v2.4.3-Setup-x64.exe)**
+**[Tải bộ cài Windows x64 v2.4.3.1 (145,1 MB)](https://github.com/uyminhtri/Snapmakerslicer-Vietnam-Wiki/releases/download/v2.4.3.1-vn/Snapmaker-Orca-VN-v2.4.3.1-Setup-x64.exe)**
 
-- Hoặc xem tất cả phiên bản tại trang **[Releases](https://github.com/uyminhtri/Snapmakerslicer-Vietnam-Wiki/releases/tag/v2.4.3-vn)**.
+[Releases – bản mới nhất](https://github.com/uyminhtri/Snapmakerslicer-Vietnam-Wiki/releases/latest) · [Tất cả phiên bản](https://github.com/uyminhtri/Snapmakerslicer-Vietnam-Wiki/releases)
+
+Đóng ứng dụng trước khi cài đè. Nếu tải từ GitHub, chọn tệp `.exe` trong **Assets**. Hai mục **Source code** chỉ chứa mã nguồn.
+
 - Bộ cài **Inno Setup 6** tự tạo shortcut Desktop/Start Menu với `--datadir "%APPDATA%\Snapmakerslicer-Vietnam"` và tuỳ chọn đăng ký mở nhanh từ web (`bambustudio://`, `bambustudioopen://`, `orcaslicer://`, `snapmakerorca://`).
 
-## Tính năng mới trong v2.4.3-vn
+## Lịch sử phát hành
+
+### v2.4.3.1-vn · Bản vá Windows x64
+
+- **Lưu dự án:** mở hộp thoại **Lưu thành** cho dự án tạm sau chuyển đổi B2O và xử lý thêm lỗi khi xuất 3MF.
+- **Chuẩn bị:** hoãn dựng lại mặt cắt trong lúc kéo hoặc biến đổi mẫu để giảm giật.
+- **Đa sắc:** cho chỉnh **Độ rộng gân tháp** ở kiểu Gân và Hình nón, giới hạn độ loe và chiều dài gân. Kiểm tra vị trí tháp và vành bám trong **Xem trước** trước khi in.
+
+### v2.4.3-vn · Tính năng ban đầu
+
 1. **Giao diện Dark Mode Tiếng Việt đầy đủ (`4,712` chuỗi) + Wiki tiếng Việt**
    - Mặc định mở bằng tiếng Việt (`vi_VN`), khôi phục màu Dark Mode gốc sắc nét dễ nhìn.
    - Bấm link Wiki trong setting tự động mở bản dịch tiếng Việt.
