@@ -5,19 +5,25 @@ Phiên bản **Snapmaker Orca VN** biên dịch trực tiếp từ mã nguồn C
 ## Tải bộ cài đặt Windows x64 (`.exe`)
 **[Tải bộ cài Windows x64 v2.4.3.1 (145,1 MB)](https://github.com/uyminhtri/Snapmakerslicer-Vietnam-Wiki/releases/download/v2.4.3.1-vn/Snapmaker-Orca-VN-v2.4.3.1-Setup-x64.exe)**
 
+## Tải ứng dụng Android Mobile (`.apk`)
+**[Tải APK Android v2.4.3.1 (5,69 MB · ARM64 / ARMv7)](https://github.com/uyminhtri/Snapmakerslicer-Vietnam-Wiki/releases/download/v2.4.3.1-vn/Snapmaker-Orca-VN-Mobile-v2.4.3.1.apk)**
+
 [Releases – bản mới nhất](https://github.com/uyminhtri/Snapmakerslicer-Vietnam-Wiki/releases/latest) · [Tất cả phiên bản](https://github.com/uyminhtri/Snapmakerslicer-Vietnam-Wiki/releases)
 
-Đóng ứng dụng trước khi cài đè. Nếu tải từ GitHub, chọn tệp `.exe` trong **Assets**. Hai mục **Source code** chỉ chứa mã nguồn.
+Đóng ứng dụng trước khi cài đè. Nếu tải từ GitHub, chọn tệp `.exe` hoặc `.apk` trong **Assets**. Hai mục **Source code** chỉ chứa mã nguồn.
 
 - Bộ cài **Inno Setup 6** tự tạo shortcut Desktop/Start Menu với `--datadir "%APPDATA%\Snapmakerslicer-Vietnam"` và tuỳ chọn đăng ký mở nhanh từ web (`bambustudio://`, `bambustudioopen://`, `orcaslicer://`, `snapmakerorca://`).
 
 ## Lịch sử phát hành
 
-### v2.4.3.1-vn · Bản vá Windows x64
+### v2.4.3.1-vn · Bản vá Windows x64 & Android APK
 
-- **Lưu dự án:** mở hộp thoại **Lưu thành** cho dự án tạm sau chuyển đổi B2O và xử lý thêm lỗi khi xuất 3MF.
-- **Chuẩn bị:** hoãn dựng lại mặt cắt trong lúc kéo hoặc biến đổi mẫu để giảm giật.
-- **Đa sắc:** cho chỉnh **Độ rộng gân tháp** ở kiểu Gân và Hình nón, giới hạn độ loe và chiều dài gân. Kiểm tra vị trí tháp và vành bám trong **Xem trước** trước khi in.
+- **Windows · Lưu dự án:** mở hộp thoại **Lưu thành** cho dự án tạm sau chuyển đổi B2O và xử lý thêm lỗi khi xuất 3MF.
+- **Windows · Chuẩn bị:** hoãn dựng lại mặt cắt trong lúc kéo hoặc biến đổi mẫu để giảm giật.
+- **Windows · Đa sắc:** cho chỉnh **Độ rộng gân tháp** ở kiểu Gân và Hình nón, giới hạn độ loe và chiều dài gân. Kiểm tra vị trí tháp và vành bám trong **Xem trước** trước khi in.
+- **Android APK · Màu `.3mf`:** giải mã đầy đủ cây con `paint_color`, đọc `extruder` theo object/part từ `Metadata/model_settings.config`, hỗ trợ `colorgroup`/`pid`/`p1` và bảng 8 màu nhựa thật; đóng gói vertex 16-byte gọn RAM (giữ 100% tam giác gốc).
+- **Android APK · Xem trước 3D & Tháp xả:** xuất preview nhị phân dạng dải tường 3D có đổ bóng + màu nhựa thật, phân bổ ngân sách đều mọi lớp (không mất nửa trên), hiển thị Tháp xả nhựa nguyên khối kèm Brim & gân X, sửa đường chống đỡ nối tắt và tách nút bật/tắt **Chống đỡ** / **Tháp xả**.
+- **Android APK · Di chuyển Tháp xả:** thêm nút **Tháp xả**, thẻ chỉnh X/Y/Rộng/Brim, 4 nút góc nhanh và kéo tháp xả trực tiếp bằng tay ngay trong tab **Chuẩn bị**.
 
 ### v2.4.3-vn · Tính năng ban đầu
 
