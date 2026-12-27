@@ -10,7 +10,7 @@ Phiên bản **Snapmaker Orca VN** biên dịch trực tiếp từ mã nguồn C
 **[Tải bộ cài Windows x64 v2.4.3.1 (145,1 MB)](https://github.com/uyminhtri/Snapmakerslicer-Vietnam-Wiki/releases/download/v2.4.3.1-vn/Snapmaker-Orca-VN-v2.4.3.1-Setup-x64.exe)**
 
 ### Tải ứng dụng Android Mobile (`.apk`)
-**[Tải APK Android v2.4.3.1 (5,69 MB · ARM64 / ARMv7)](https://github.com/uyminhtri/Snapmakerslicer-Vietnam-Wiki/releases/download/v2.4.3.1-vn/Snapmaker-Orca-VN-Mobile-v2.4.3.1.apk)**
+**[Tải APK Android v2.4.3.2 (5,73 MB · ARM64 / ARMv7)](https://github.com/uyminhtri/Snapmakerslicer-Vietnam-Wiki/releases/download/v2.4.3.1-vn/Snapmaker-Orca-VN-Mobile-v2.4.3.2.apk)**
 
 [Releases – bản mới nhất](https://github.com/uyminhtri/Snapmakerslicer-Vietnam-Wiki/releases/latest) · [Tất cả phiên bản](https://github.com/uyminhtri/Snapmakerslicer-Vietnam-Wiki/releases)
 
@@ -28,6 +28,7 @@ Phiên bản **Snapmaker Orca VN** biên dịch trực tiếp từ mã nguồn C
 - **Android APK · Màu `.3mf`:** giải mã đầy đủ cây con `paint_color`, đọc `extruder` theo object/part từ `Metadata/model_settings.config`, hỗ trợ `colorgroup`/`pid`/`p1` và bảng 8 màu nhựa thật; đóng gói vertex 16-byte gọn RAM (giữ 100% tam giác gốc).
 - **Android APK · Xem trước 3D & Tháp xả:** xuất preview nhị phân dạng dải tường 3D có đổ bóng + màu nhựa thật, phân bổ ngân sách đều mọi lớp (không mất nửa trên), hiển thị Tháp xả nhựa nguyên khối kèm Brim & gân X, sửa đường chống đỡ nối tắt và tách nút bật/tắt **Chống đỡ** / **Tháp xả**.
 - **Android APK · Di chuyển Tháp xả:** thêm nút **Tháp xả**, thẻ chỉnh X/Y/Rộng/Brim, 4 nút góc nhanh và kéo tháp xả trực tiếp bằng tay ngay trong tab **Chuẩn bị**.
+- **Android APK (`v2.4.3.2`) · Sửa lỗi lưới Preview & Full thông số:** nâng cấp `stitch_segments_to_paths` (tra cứu 3×3 ô lân cận, nối 2 chiều, ghép đầu hở gần ≤ 2 mm, loại mảnh lạc > 5 mm tránh đa giác phẳng bắc ngang đáy mẫu), đổi sang gom dây cung khép kín không bỏ đoạn tường (hết rỗ lưới trên mẫu 7M+ tam giác), sửa shader `progLineP` (tách lưới bàn in & bề mặt đặc trên/dưới), và mở rộng lên **221 thông số cắt lớp** đầy đủ cho cả 6 mục (Chất lượng, Độ bền, Tốc độ, Chống đỡ, Đa sắc, Khác & Nhựa).
 
 #### v2.4.3-vn · Tính năng ban đầu
 
@@ -70,7 +71,7 @@ Phiên bản **Snapmaker Orca VN** biên dịch trực tiếp từ mã nguồn C
 **[Download Windows x64 Installer v2.4.3.1 (145.1 MB)](https://github.com/uyminhtri/Snapmakerslicer-Vietnam-Wiki/releases/download/v2.4.3.1-vn/Snapmaker-Orca-VN-v2.4.3.1-Setup-x64.exe)**
 
 #### Android Mobile App (`.apk`)
-**[Download Android APK v2.4.3.1 (5.69 MB · ARM64 / ARMv7)](https://github.com/uyminhtri/Snapmakerslicer-Vietnam-Wiki/releases/download/v2.4.3.1-vn/Snapmaker-Orca-VN-Mobile-v2.4.3.1.apk)**
+**[Download Android APK v2.4.3.2 (5.73 MB · ARM64 / ARMv7)](https://github.com/uyminhtri/Snapmakerslicer-Vietnam-Wiki/releases/download/v2.4.3.1-vn/Snapmaker-Orca-VN-Mobile-v2.4.3.2.apk)**
 
 [Latest Release](https://github.com/uyminhtri/Snapmakerslicer-Vietnam-Wiki/releases/latest) · [All Releases](https://github.com/uyminhtri/Snapmakerslicer-Vietnam-Wiki/releases)
 
@@ -88,6 +89,7 @@ Close the application before installing an update over an existing copy. On GitH
 - **Android APK · `.3mf` Colors:** decodes full `paint_color` subdivision trees, reads per-object/part `extruder` mappings from `Metadata/model_settings.config`, supports `colorgroup`/`pid`/`p1` and an 8-color filament palette; packs vertices into a compact 16-byte layout (preserving 100% of original triangles).
 - **Android APK · 3D Preview & Prime Tower:** streams binary preview data (`preview/mesh.bin` + `preview/lines.bin`) as shaded 3D wall strips using actual filament colors, distributes the preview budget evenly across all layers (no missing upper section), renders the solid Prime Tower with brim and X reinforcement ribs, fixes shortcut support lines, and separates **Support** / **Prime Tower** toggles.
 - **Android APK · Movable Prime Tower:** adds a **Prime Tower** toolbar button, X/Y/Width/Brim controls, 4 quick bed-corner presets, and direct touch-dragging on the build plate in the **Prepare** tab.
+- **Android APK (`v2.4.3.2`) · Preview Mesh Fix & Full Parameters:** upgrades `stitch_segments_to_paths` (3×3 neighbor lookup, bidirectional chaining, closing nearby open chains ≤ 2 mm, discarding stray fragments > 5 mm to prevent flat cross-model chords), replaces short-segment skipping with continuous closed chord chains (eliminating wall holes on 7M+ tri models), fixes `progLineP` grid/solid-surface rendering, and expands slice controls to **221 parameters** across Quality, Strength, Speed, Support, Multicolor, and Others & Filament.
 
 #### v2.4.3-vn · Initial Features
 
