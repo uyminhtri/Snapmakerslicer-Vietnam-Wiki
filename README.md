@@ -10,8 +10,8 @@ Phiên bản **Snapmaker Orca VN** biên dịch trực tiếp từ mã nguồn C
 **[Tải bộ cài Windows x64 v2.4.3.1 (145,1 MB)](https://github.com/uyminhtri/Snapmakerslicer-Vietnam-Wiki/releases/download/v2.4.3.1-vn/Snapmaker-Orca-VN-v2.4.3.1-Setup-x64.exe)**
 
 ### Tải ứng dụng Android Mobile (`.apk`)
-- **Tiếng Việt:** **[Tải APK Android v2.4.3.3 VN (5,76 MB · ARM64 / ARMv7)](https://github.com/uyminhtri/Snapmakerslicer-Vietnam-Wiki/releases/download/v2.4.3.1-vn/Snapmaker-Orca-VN-Mobile-v2.4.3.3.apk)**
-- **English:** **[Tải APK Android v2.4.3.3 EN (5,75 MB · ARM64 / ARMv7)](https://github.com/uyminhtri/Snapmakerslicer-Vietnam-Wiki/releases/download/v2.4.3.1-vn/Snapmaker-Orca-VN-Mobile-v2.4.3.3-EN.apk)** *(cài song song được với bản Tiếng Việt)*
+- **Tiếng Việt:** **[Tải APK Android v2.4.3.4 VN (5,76 MB · ARM64 / ARMv7)](https://github.com/uyminhtri/Snapmakerslicer-Vietnam-Wiki/releases/download/v2.4.3.1-vn/Snapmaker-Orca-VN-Mobile-v2.4.3.4.apk)**
+- **English:** **[Tải APK Android v2.4.3.4 EN (5,75 MB · ARM64 / ARMv7)](https://github.com/uyminhtri/Snapmakerslicer-Vietnam-Wiki/releases/download/v2.4.3.1-vn/Snapmaker-Orca-VN-Mobile-v2.4.3.4-EN.apk)** *(cài song song được với bản Tiếng Việt)*
 
 [Releases – bản mới nhất](https://github.com/uyminhtri/Snapmakerslicer-Vietnam-Wiki/releases/latest) · [Tất cả phiên bản](https://github.com/uyminhtri/Snapmakerslicer-Vietnam-Wiki/releases)
 
@@ -31,7 +31,7 @@ Phiên bản **Snapmaker Orca VN** biên dịch trực tiếp từ mã nguồn C
 - **Android APK · Di chuyển Tháp xả:** thêm nút **Tháp xả**, thẻ chỉnh X/Y/Rộng/Brim, 4 nút góc nhanh và kéo tháp xả trực tiếp bằng tay ngay trong tab **Chuẩn bị**.
 - **Android APK (`v2.4.3.2`) · Sửa lỗi lưới Preview & Full thông số:** nâng cấp `stitch_segments_to_paths` (tra cứu 3×3 ô lân cận, nối 2 chiều, ghép đầu hở gần ≤ 2 mm, loại mảnh lạc > 5 mm tránh đa giác phẳng bắc ngang đáy mẫu), đổi sang gom dây cung khép kín không bỏ đoạn tường (hết rỗ lưới trên mẫu 7M+ tam giác), sửa shader `progLineP` (tách lưới bàn in & bề mặt đặc trên/dưới), và mở rộng lên **221 thông số cắt lớp** đầy đủ cho cả 6 mục (Chất lượng, Độ bền, Tốc độ, Chống đỡ, Đa sắc, Khác & Nhựa).
 - **Android APK (`v2.4.3.2-EN`) · Bản Tiếng Anh độc lập:** dịch 100% giao diện, 221 thông số cắt lớp, cơ sở tri thức AI mini (35 chủ đề), chuỗi Kotlin & thông báo lỗi C++; dùng package riêng `vn.snapmaker.orcavn.en` để cài song song với bản Tiếng Việt.
-- **Android APK (`v2.4.3.3` · VI & EN) · Sửa lần 2 vùng Infill & Support Preview:** ẩn toàn bộ infill chìm khi xem lớp 100%; khi kéo layer chỉ hiện đường Infill trong một lớp sát mặt cắt (khoảng lấy mẫu preview co giãn theo chiều cao mẫu) để không còn bệt cam. Loại bỏ việc tô nguyên vùng Support màu xanh thành mảng đặc; Support Tree / Normal nay hiển thị theo từng đường chạy thực tế dạng dải mảnh, có thể phân biệt lớp Interface và không phủ kín mô hình.
+- **Android APK (`v2.4.3.4` · VI & EN) · Sửa lần 2 vùng Infill & Support Preview:** ẩn toàn bộ infill chìm khi xem lớp 100%; khi kéo layer chỉ hiện đường Infill trong một lớp sát mặt cắt (khoảng lấy mẫu preview co giãn theo chiều cao mẫu) để không còn bệt cam. Loại bỏ việc tô nguyên vùng Support màu xanh thành mảng đặc; Support Tree / Normal nay hiển thị theo từng đường chạy thực tế dạng dải mảnh, có thể phân biệt lớp Interface và không phủ kín mô hình.
 
 #### v2.4.3-vn · Tính năng ban đầu
 
@@ -74,8 +74,8 @@ Phiên bản **Snapmaker Orca VN** biên dịch trực tiếp từ mã nguồn C
 **[Download Windows x64 Installer v2.4.3.1 (145.1 MB)](https://github.com/uyminhtri/Snapmakerslicer-Vietnam-Wiki/releases/download/v2.4.3.1-vn/Snapmaker-Orca-VN-v2.4.3.1-Setup-x64.exe)**
 
 #### Android Mobile App (`.apk`)
-- **Vietnamese:** **[Download Android APK v2.4.3.3 VN (5.76 MB · ARM64 / ARMv7)](https://github.com/uyminhtri/Snapmakerslicer-Vietnam-Wiki/releases/download/v2.4.3.1-vn/Snapmaker-Orca-VN-Mobile-v2.4.3.3.apk)**
-- **English:** **[Download Android APK v2.4.3.3 EN (5.75 MB · ARM64 / ARMv7)](https://github.com/uyminhtri/Snapmakerslicer-Vietnam-Wiki/releases/download/v2.4.3.1-vn/Snapmaker-Orca-VN-Mobile-v2.4.3.3-EN.apk)** *(installs side-by-side with the Vietnamese app)*
+- **Vietnamese:** **[Download Android APK v2.4.3.4 VN (5.76 MB · ARM64 / ARMv7)](https://github.com/uyminhtri/Snapmakerslicer-Vietnam-Wiki/releases/download/v2.4.3.1-vn/Snapmaker-Orca-VN-Mobile-v2.4.3.4.apk)**
+- **English:** **[Download Android APK v2.4.3.4 EN (5.75 MB · ARM64 / ARMv7)](https://github.com/uyminhtri/Snapmakerslicer-Vietnam-Wiki/releases/download/v2.4.3.1-vn/Snapmaker-Orca-VN-Mobile-v2.4.3.4-EN.apk)** *(installs side-by-side with the Vietnamese app)*
 
 [Latest Release](https://github.com/uyminhtri/Snapmakerslicer-Vietnam-Wiki/releases/latest) · [All Releases](https://github.com/uyminhtri/Snapmakerslicer-Vietnam-Wiki/releases)
 
@@ -95,7 +95,7 @@ Close the application before installing an update over an existing copy. On GitH
 - **Android APK · Movable Prime Tower:** adds a **Prime Tower** toolbar button, X/Y/Width/Brim controls, 4 quick bed-corner presets, and direct touch-dragging on the build plate in the **Prepare** tab.
 - **Android APK (`v2.4.3.2`) · Preview Mesh Fix & Full Parameters:** upgrades `stitch_segments_to_paths` (3×3 neighbor lookup, bidirectional chaining, closing nearby open chains ≤ 2 mm, discarding stray fragments > 5 mm to prevent flat cross-model chords), replaces short-segment skipping with continuous closed chord chains (eliminating wall holes on 7M+ tri models), fixes `progLineP` grid/solid-surface rendering, and expands slice controls to **221 parameters** across Quality, Strength, Speed, Support, Multicolor, and Others & Filament.
 - **Android APK (`v2.4.3.2-EN`) · Standalone English Build:** fully translated UI, 221 slicing parameters, 35-topic offline AI knowledge base, Kotlin strings, and native C++ error messages; uses package `vn.snapmaker.orcavn.en` so it installs side-by-side with the Vietnamese APK.
-- **Android APK (`v2.4.3.3` · VI & EN) · Second Infill & Support Preview Fix:** hides all buried infill at 100% view; while scrubbing layers, shows only infill paths within one preview layer below the cut plane (sampling-aware band) to prevent the solid orange blob. Removes the filled green support-area shell; Tree / Normal Support now displays as individual normal toolpath ribbons, with the Interface visually distinguished instead of covering the model.
+- **Android APK (`v2.4.3.4` · VI & EN) · Second Infill & Support Preview Fix:** hides all buried infill at 100% view; while scrubbing layers, shows only infill paths within one preview layer below the cut plane (sampling-aware band) to prevent the solid orange blob. Removes the filled green support-area shell; Tree / Normal Support now displays as individual normal toolpath ribbons, with the Interface visually distinguished instead of covering the model.
 
 #### v2.4.3-vn · Initial Features
 
